@@ -20,6 +20,7 @@ import { PaymentMode, Status, SANCTIONER_NAMES } from "@/lib/validation/payment-
 import { getAdminSession } from "@/lib/admin-session";
 import { displayNoFor, documentLabelFor } from "@/lib/advice/document-identity";
 import { reimbursementIdsAmong } from "@/lib/reimbursement";
+import { REIMBURSEMENT_NAME } from "@/lib/reimbursement-name";
 import { pipelineStageFor } from "@/lib/advice/pipeline-stage";
 import { formatDateOnly, formatIstDateTime } from "@/lib/date-time";
 import { AttachmentPreview, InlineAttachmentPreview } from "@/components/ui/AttachmentPreview";
@@ -123,7 +124,7 @@ export default async function AdviceDetailPage({
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
             {isReimbursement
-              ? `Reimbursement (${advice.paymentMode === "CASH" ? "Cash" : "Online"})`
+              ? `${REIMBURSEMENT_NAME} (${advice.paymentMode === "CASH" ? "Cash" : "Online"})`
               : documentLabelFor(advice.paymentMode as PaymentMode, advice.isAdvance)}
           </p>
           <h1 className="font-heading text-3xl text-[#0b1f3a]">

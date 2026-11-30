@@ -1,5 +1,6 @@
 "use client";
 
+import { REIMBURSEMENTS_NAME } from "@/lib/reimbursement-name";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -57,7 +58,7 @@ function navLinkClass(active: boolean): string {
 /** Shown after Refunds only while Reimbursement is switched on. */
 const REIMBURSEMENTS_ITEM: NavItem = {
   href: "/admin/reimbursements",
-  label: "Reimbursements",
+  label: REIMBURSEMENTS_NAME,
   match: (p) => p.startsWith("/admin/reimbursements"),
 };
 
@@ -82,7 +83,7 @@ export function AdminNav({
 
   return (
     <>
-      <nav className="hidden items-center gap-x-6 gap-y-2 text-sm text-white/80 xl:flex">
+      <nav className="hidden flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/80 xl:flex">
         {navItems.map((item) => (
           <Link key={item.href} href={item.href} className={navLinkClass(item.match(pathname))}>
             {item.label}
@@ -92,7 +93,7 @@ export function AdminNav({
         <Link href={STAFF_ITEM.href} className={navLinkClass(STAFF_ITEM.match(pathname))}>
           {STAFF_ITEM.label}
         </Link>
-        <div className="flex items-center gap-5 whitespace-nowrap border-l border-white/20 pl-6">
+        <div className="ml-auto flex items-center gap-5 whitespace-nowrap border-l border-white/20 pl-6">
           <NewSubmissionLink />
           <AccountMenu label={roleLabel} changePasswordHref={changePasswordHref} extraLinks={extraLinks} />
         </div>

@@ -15,6 +15,7 @@ import {
   searchParamsRecordToURLSearchParams,
 } from "@/lib/admin/filters";
 import { isReimbursementCondition, reimbursementEnabled } from "@/lib/reimbursement";
+import { REIMBURSEMENTS_NAME } from "@/lib/reimbursement-name";
 
 type SearchParamsRecord = Record<string, string | string[] | undefined>;
 
@@ -86,9 +87,9 @@ export default async function ReimbursementsPage({ searchParams }: { searchParam
   if (!loaded) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="font-heading text-3xl text-[#0b1f3a]">Reimbursements</h1>
+        <h1 className="font-heading text-3xl text-[#0b1f3a]">{REIMBURSEMENTS_NAME}</h1>
         <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Reimbursements could not be loaded. The database update for Reimbursement (migration 0034) may not have been applied yet.
+          {REIMBURSEMENTS_NAME} could not be loaded. The database update for them (migration 0034) may not have been applied yet.
         </p>
       </div>
     );

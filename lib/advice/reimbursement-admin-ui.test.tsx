@@ -41,6 +41,7 @@ vi.mock("@/lib/db", () => ({
 
 import ReimbursementsPage from "../../app/admin/reimbursements/page";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { REIMBURSEMENT_NAME, REIMBURSEMENTS_NAME } from "@/lib/reimbursement-name";
 
 const row = (over: Record<string, unknown>) => ({
   id: "11111111-1111-4111-8111-111111111111", serialNo: "MCCIA/2026-27/0100", cashVoucherNo: null, formDate: "2026-11-20", amount: "150.50", paymentMode: "NEFT",
@@ -81,7 +82,8 @@ describe("Reimbursements admin page", () => {
     // Online keeps the payment advice number; Cash shows the cash voucher number (same rule as Submissions).
     expect(html).toContain("MCCIA/2026-27/0100");
     expect(html).toContain("CASH/MCCIA/2026-27/0007");
-    expect(html.match(/>Reimbursement<\/span>/g)).toHaveLength(2);
+    expect(html.split(`>${REIMBURSEMENT_NAME}</span>`)).toHaveLength(3);
+    expect(html).toContain(`>${REIMBURSEMENTS_NAME}</h1>`);
     expect(html).toContain(">Online<");
     expect(html).toContain(">Cash<");
     expect(html).toContain('href="/admin/advice/11111111-1111-4111-8111-111111111111"');
@@ -131,14 +133,20 @@ describe("Finance Admin menu", () => {
   }));
 
   it("has no Reimbursements tab unless it is switched on, so the menu is exactly as before", () => {
-    expect(nav()).not.toContain("Reimbursements");
-    expect(nav(false)).not.toContain("Reimbursements");
+    expect(nav()).not.toContain(REIMBURSEMENTS_NAME);
+    expect(nav(false)).not.toContain(REIMBURSEMENTS_NAME);
+  });
+
+  it("wraps instead of clipping: the longer menu (and a long account name) drops the New Submission / account group to a second line on a 1366px laptop", () => {
+    const html = nav(true);
+    expect(html).toMatch(/<nav class="hidden flex-wrap items-center /);
+    expect(html).toContain('class="ml-auto flex items-center gap-5 whitespace-nowrap border-l');
   });
 
   it("shows the tab right after Refunds once switched on", () => {
     const html = nav(true);
     expect(html).toContain('href="/admin/reimbursements"');
-    expect(html.indexOf(">Refunds<")).toBeLessThan(html.indexOf(">Reimbursements<"));
-    expect(html.indexOf(">Reimbursements<")).toBeLessThan(html.indexOf("Vendors"));
+    expect(html.indexOf(">Refunds<")).toBeLessThan(html.indexOf(`>${REIMBURSEMENTS_NAME}<`));
+    expect(html.indexOf(`>${REIMBURSEMENTS_NAME}<`)).toBeLessThan(html.indexOf("Vendors"));
   });
 });

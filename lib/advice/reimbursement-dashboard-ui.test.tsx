@@ -32,6 +32,7 @@ vi.mock("@/lib/db", () => ({
 
 import { ReimbursementsDashboardSection, ReimbursementsDashboardView } from "@/components/admin/ReimbursementsDashboardSection";
 import { PipelineSummary } from "@/components/admin/PipelineSummary";
+import { REIMBURSEMENTS_NAME } from "@/lib/reimbursement-name";
 
 const row = (over: Record<string, unknown>) => ({
   id: "11111111-1111-4111-8111-111111111111", serialNo: "MCCIA/2026-27/0100", cashVoucherNo: null, formDate: "2026-11-20", amount: "150.50", paymentMode: "NEFT",
@@ -57,7 +58,7 @@ describe("Reimbursements section on the Finance dashboard", () => {
     state.cardCount = 2;
     state.rows = [row({})];
     const html = await section();
-    expect(html).toContain(">Reimbursements<");
+    expect(html).toContain(`>${REIMBURSEMENTS_NAME}<`);
     expect(html).toContain('href="/admin/reimbursements">View all');
     for (const label of ["Waiting on Authority", "Awaiting Finance Review", "Received &amp; In Process", "Verified - Ready for Payment", "Partial Payment Done", "Fully Payment Settled", "Payment Done (Cash)", "Sent Back", "Rejected"]) expect(html).toContain(label);
     expect(html).not.toContain("Advance Payment");

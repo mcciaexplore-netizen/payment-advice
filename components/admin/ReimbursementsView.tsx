@@ -7,6 +7,7 @@ import { STAGE_FOR_TAB, STAGE_STYLE } from "@/lib/advice/stage-style";
 import { sentBackStatus } from "@/lib/advice/send-back-status";
 import { formatDateOnly } from "@/lib/date-time";
 import type { PaymentMode } from "@/lib/validation/payment-advice";
+import { REIMBURSEMENT_NAME, REIMBURSEMENTS_NAME } from "@/lib/reimbursement-name";
 
 type SearchParamsRecord = Record<string, string | string[] | undefined>;
 
@@ -67,7 +68,7 @@ export function ReimbursementsView({ sp, tab, page, filterParams, rows, totalCou
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="font-heading text-3xl text-[#0b1f3a]">Reimbursements</h1>
+        <h1 className="font-heading text-3xl text-[#0b1f3a]">{REIMBURSEMENTS_NAME}</h1>
         <p className="mt-1 text-sm text-gray-600">
           {totalCount} matching · ₹ {formatAmount(totalAmount)} total. Open a reimbursement to review it and take action, exactly as in Submissions.
         </p>
@@ -156,7 +157,7 @@ export function ReimbursementsTable({ rows, tab = "all" }: { rows: Reimbursement
             <tr key={row.id} className={`border-b border-gray-100 last:border-0 hover:bg-gray-50 ${tab === "sent_back" && sendBack?.isExpired ? "bg-red-50/70" : tab === "sent_back" && sendBack?.isStale ? "bg-amber-50/70" : ""}`}>
               <td className="whitespace-nowrap px-4 py-3 font-medium text-[#0b1f3a]">
                 {displayNoFor(row.paymentMode as PaymentMode, row.serialNo, row.cashVoucherNo)}
-                <span className="mt-1 flex w-fit rounded-full bg-fuchsia-50 px-2 py-0.5 text-[11px] font-normal text-fuchsia-800">Reimbursement</span>
+                <span className="mt-1 flex w-fit rounded-full bg-fuchsia-50 px-2 py-0.5 text-[11px] font-normal text-fuchsia-800">{REIMBURSEMENT_NAME}</span>
               </td>
               <td className="whitespace-nowrap px-4 py-3">{formatDateOnly(row.formDate)}</td>
               <td className="px-4 py-3"><div>{row.submittedByName}</div><div className="text-xs text-gray-500">{row.submittedByEmail}</div></td>

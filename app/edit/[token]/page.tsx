@@ -11,6 +11,7 @@ import { PaymentAdviceForm } from "@/components/form/PaymentAdviceForm";
 import { BRANCH_OPTIONS, DocType, PaymentMode } from "@/lib/validation/payment-advice";
 import { displayNoFor, documentLabelFor } from "@/lib/advice/document-identity";
 import { reimbursementIdsAmong } from "@/lib/reimbursement";
+import { REIMBURSEMENT_NAME } from "@/lib/reimbursement-name";
 
 export const dynamic = "force-dynamic";
 
@@ -97,7 +98,7 @@ export default async function EditPage({
           {advice.paymentMode === "CASH" || advice.isAdvance ? ` (Internal Ref. ${advice.serialNo})` : ""}
         </p>
         <h1 className="font-heading text-3xl text-[#0b1f3a]">
-          Correct and Resubmit {isReimbursement ? "Reimbursement" : documentLabelFor(advice.paymentMode as PaymentMode, advice.isAdvance)}
+          Correct and Resubmit {isReimbursement ? REIMBURSEMENT_NAME : documentLabelFor(advice.paymentMode as PaymentMode, advice.isAdvance)}
         </h1>
       </header>
 

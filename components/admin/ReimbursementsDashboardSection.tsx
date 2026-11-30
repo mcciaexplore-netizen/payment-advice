@@ -7,6 +7,7 @@ import { ReimbursementsTable, type ReimbursementRow } from "@/components/admin/R
 import { buildTabCondition } from "@/lib/admin/filters";
 import { isReimbursementCondition, reimbursementEnabled } from "@/lib/reimbursement";
 import type { PaymentMode } from "@/lib/validation/payment-advice";
+import { REIMBURSEMENTS_NAME } from "@/lib/reimbursement-name";
 
 /** A reimbursement is never an Advance, so that stage has no card here. */
 const STAGES = PIPELINE_SUMMARY_STAGES.filter((stage) => stage.tab !== "advance_payment");
@@ -20,8 +21,8 @@ export function ReimbursementsDashboardView({ metrics, rows, roleMode }: { metri
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-xl text-[#0b1f3a]">Reimbursements</h2>
-          <p className="text-xs text-gray-500">Staff expense reimbursements, Cash and Online. Same stages as Submissions.</p>
+          <h2 className="font-heading text-xl text-[#0b1f3a]">{REIMBURSEMENTS_NAME}</h2>
+          <p className="text-xs text-gray-500">Expense reimbursements for staff, Cash and Online. Same stages as Submissions.</p>
         </div>
         <Link href={`/admin/reimbursements${roleMode ? `?paymentMode=${roleMode}` : ""}`} className="text-sm font-medium text-[#0b1f3a] underline hover:no-underline">
           View all

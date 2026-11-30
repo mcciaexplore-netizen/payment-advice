@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
   // that migration and sets REIMBURSEMENT_ENABLED=true it must not save.
   if (values.isReimbursement) {
     if (!reimbursementEntryVisible()) {
-      return NextResponse.json({ error: "Reimbursement is not enabled yet." }, { status: 404 });
+      return NextResponse.json({ error: "Staff (Internal) Reimbursement is not enabled yet." }, { status: 404 });
     }
     if (values.isAdvance || values.isNewVendorRequest) {
       return NextResponse.json({ error: "Invalid reimbursement details." }, { status: 400 });

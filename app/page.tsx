@@ -4,6 +4,7 @@ import { PublicLoginMenu } from "@/components/public/PublicLoginMenu";
 import { NSW_BRANCH_LOGIN_URL } from "@/lib/external-links";
 import { refundEntryVisible } from "@/lib/refund-requests";
 import { reimbursementEntryVisible } from "@/lib/reimbursement";
+import { REIMBURSEMENT_NAME } from "@/lib/reimbursement-name";
 
 type Accent = "green" | "amber" | "violet" | "blue" | "rose" | "teal" | "fuchsia";
 type ChoiceCardProps = { href: string; title: string; description: string; accent: Accent; cta?: string };
@@ -23,7 +24,7 @@ const cashVoucher: ChoiceCardProps = { href: "/cash-voucher", title: "Cash Payme
 const advance: ChoiceCardProps = { href: "/advance", title: "Advance Payment Form", description: "For money needed before travel, events, or other planned expenses.", accent: "violet" };
 const forwardingMemo: ChoiceCardProps = { href: "/forwarding-memo", title: "Forwarding Memo", description: "For forwarding cheques, demand drafts, and other instruments to Accounts.", accent: "green" };
 const cashReceipt: ChoiceCardProps = { href: "/cash-receipt", title: "Cash Receipt", description: "Create and print branch-numbered receipts for cash received.", accent: "blue" };
-const reimbursement: ChoiceCardProps = { href: "/reimbursement", title: "Reimbursement", description: "For expense reimbursements paid to the submitter, in cash or online.", accent: "fuchsia" };
+const reimbursement: ChoiceCardProps = { href: "/reimbursement", title: REIMBURSEMENT_NAME, description: "For expense reimbursements paid to the submitter, in cash or online.", accent: "fuchsia" };
 const refund: ChoiceCardProps = { href: "/refund", title: "Third Party Refund", description: "Request a third party refund with payee, amount, bank details, and documents.", accent: "teal" };
 
 // Literal class names so Tailwind generates them.

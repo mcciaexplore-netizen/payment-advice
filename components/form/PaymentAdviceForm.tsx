@@ -27,6 +27,7 @@ import {
 } from "@/lib/attachments/client-upload";
 import { ATTACHMENT_SIZE_ERROR, readSubmitResponse } from "@/lib/form/submit-response";
 import { todayInIst } from "@/lib/date-time";
+import { REIMBURSEMENT_NAME, REIMBURSEMENTS_NAME } from "@/lib/reimbursement-name";
 import {
   paymentAdviceFormSchema,
   PaymentAdviceFormInput,
@@ -662,7 +663,7 @@ export function PaymentAdviceForm({
       if ((data as Record<string, unknown>).previewOnly === true) {
         // Reimbursement is not switched on yet: the server checked the form and
         // saved nothing, so there is no reference number to show.
-        setPreviewNotice("Preview only: the form is valid, but nothing was saved or sent. Reimbursements open to staff once Finance switches them on.");
+        setPreviewNotice(`Preview only: the form is valid, but nothing was saved or sent. ${REIMBURSEMENTS_NAME} open to staff once Finance switches them on.`);
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
@@ -1393,7 +1394,7 @@ export function PaymentAdviceForm({
               : isAdvance
                 ? "Submit Advance Payment Request"
                 : isReimbursement
-                  ? "Submit Reimbursement"
+                  ? `Submit ${REIMBURSEMENT_NAME}`
                 : isCashVoucher
                   ? "Submit Cash Payment Voucher"
                   : "Submit Payment Advice"}
