@@ -102,7 +102,7 @@ export function RecommendingAuthorityField({
   hasError?: boolean;
 }) {
   const options = matchedStaff?.authorityOptions ?? [];
-  const hasMatch = matchedStaff !== null && options.length > 0;
+  const hasMatch = matchedStaff !== null && (options.length > 0 || !!matchedStaff.previousRecommendingAuthorityId);
 
   const [mode, setMode] = useState<"option1" | "option2" | "other">("other");
   const [otherText, setOtherText] = useState("");
@@ -155,6 +155,22 @@ export function RecommendingAuthorityField({
       const existing = allAuthorities.find((a) => a.id === incoming);
       setMode("other");
       setOtherText(existing?.authorityName ?? "");
+      return;
+    }
+
+    const previousAuthorityId = matchedStaff?.previousRecommendingAuthorityId;
+    const previousAuthority = previousAuthorityId
+      ? allAuthorities.find((a) => a.id === previousAuthorityId)
+      : undefined;
+    if (previousAuthority) {
+      const previousOptionIndex = options.findIndex((o) => o.id === previousAuthority.id);
+      if (previousOptionIndex === 0) setMode("option1");
+      else if (previousOptionIndex === 1) setMode("option2");
+      else {
+        setMode("other");
+        setOtherText(previousAuthority.authorityName);
+      }
+      onChange(previousAuthority.id);
       return;
     }
 

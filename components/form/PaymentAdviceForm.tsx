@@ -446,10 +446,11 @@ export function PaymentAdviceForm({
   // (auto-filled, or the submitter picked one of several) or `null` for an
   // explicit "None of these" manual-entry choice, which clears the fields
   // the same way a genuinely new vendor with no history on file would.
-  function applyVendorBankAccount(account: { bankAccountNo: string; bankIfsc: string; beneficiaryName: string } | null) {
+  function applyVendorBankAccount(account: { bankAccountNo: string; bankIfsc: string; beneficiaryName: string; bankName: string | null } | null) {
     setValue("bankAccountNo", account?.bankAccountNo ?? "");
     setValue("bankIfsc", account?.bankIfsc ?? "");
     setValue("beneficiaryName", account?.beneficiaryName ?? "");
+    setValue("bankName", account?.bankName ?? "");
     // The known system record always wins for what's actually saved above —
     // but if it contradicts what the invoice itself printed, flag it for
     // Finance rather than silently overwriting and saying nothing. Only

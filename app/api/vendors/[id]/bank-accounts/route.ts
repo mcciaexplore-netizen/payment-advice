@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { vendorBankAccounts } from "@/lib/db/schema";
+import { paymentAdvices, vendorBankAccounts } from "@/lib/db/schema";
 import { isBankAccountVisibleToEmail } from "@/lib/advice/vendor-bank-accounts";
 
 export const runtime = "nodejs";
@@ -56,5 +56,43 @@ export async function GET(
       lastUsedAt: row.lastUsedAt,
     }));
 
-  return NextResponse.json({ accounts: visible });
+  // `vendor_bank_accounts` predates bank-name storage. Recover the name from
+  // the most recent Payment Advice for each visible account tuple so it can
+  // travel with the existing account/IFSC/beneficiary autofill.
+  const bankNameHistory = visible.length
+    ? await db
+        .selectDistinctOn([paymentAdvices.bankAccountNo, paymentAdvices.bankIfsc], {
+          bankAccountNo: paymentAdvices.bankAccountNo,
+          bankIfsc: paymentAdvices.bankIfsc,
+          bankName: paymentAdvices.bankName,
+        })
+        .from(paymentAdvices)
+        .where(and(
+          eq(paymentAdvices.vendorId, id),
+          isNotNull(paymentAdvices.bankAccountNo),
+          isNotNull(paymentAdvices.bankIfsc),
+          isNotNull(paymentAdvices.bankName),
+          inArray(paymentAdvices.bankAccountNo, [...new Set(visible.map((account) => account.bankAccountNo))]),
+        ))
+        .orderBy(
+          asc(paymentAdvices.bankAccountNo),
+          asc(paymentAdvices.bankIfsc),
+          desc(paymentAdvices.submittedAt),
+        )
+    : [];
+  const bankNamesByAccount = new Map<string, string>();
+  for (const history of bankNameHistory) {
+    if (!history.bankAccountNo || !history.bankIfsc || !history.bankName) continue;
+    const key = `${history.bankAccountNo.trim()}:${history.bankIfsc.trim().toUpperCase()}`;
+    if (!bankNamesByAccount.has(key)) bankNamesByAccount.set(key, history.bankName);
+  }
+
+  return NextResponse.json({
+    accounts: visible.map((account) => ({
+      ...account,
+      bankName: bankNamesByAccount.get(
+        `${account.bankAccountNo.trim()}:${account.bankIfsc.trim().toUpperCase()}`,
+      ) ?? null,
+    })),
+  });
 }
