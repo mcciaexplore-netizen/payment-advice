@@ -10,6 +10,8 @@ import {
 import { PaymentAdviceForm } from "@/components/form/PaymentAdviceForm";
 import { BRANCH_OPTIONS, DocType, PaymentMode } from "@/lib/validation/payment-advice";
 import { displayNoFor, documentLabelFor } from "@/lib/advice/document-identity";
+import { reimbursementIdsAmong } from "@/lib/reimbursement";
+import { REIMBURSEMENT_NAME } from "@/lib/reimbursement-name";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +67,10 @@ export default async function EditPage({
       .orderBy(asc(advanceParticulars.sortOrder)),
   ]);
 
+  // A Reimbursement keeps its own form (Cash or Online, line items, no
+  // Documents section) when it is sent back and corrected.
+  const isReimbursement = (await reimbursementIdsAmong([advice.id])).has(advice.id);
+
   const existingAttachments: Partial<Record<DocType, string[]>> = {};
   for (const a of adviceAttachments) {
     const docType = a.docType as DocType;
@@ -92,7 +98,7 @@ export default async function EditPage({
           {advice.paymentMode === "CASH" || advice.isAdvance ? ` (Internal Ref. ${advice.serialNo})` : ""}
         </p>
         <h1 className="font-heading text-3xl text-[#0b1f3a]">
-          Correct and Resubmit {documentLabelFor(advice.paymentMode as PaymentMode, advice.isAdvance)}
+          Correct and Resubmit {isReimbursement ? REIMBURSEMENT_NAME : documentLabelFor(advice.paymentMode as PaymentMode, advice.isAdvance)}
         </h1>
       </header>
 
@@ -102,7 +108,7 @@ export default async function EditPage({
       </div>
 
       <PaymentAdviceForm
-        mode={advice.isAdvance ? "advance" : advice.paymentMode === "CASH" ? "cash-voucher" : "payment-advice"}
+        mode={isReimbursement ? "reimbursement" : advice.isAdvance ? "advance" : advice.paymentMode === "CASH" ? "cash-voucher" : "payment-advice"}
         recommendingAuthorities={authorities}
         editToken={token}
         existingAttachments={existingAttachments}
@@ -143,6 +149,7 @@ export default async function EditPage({
             amount: Number(item.amount),
           })),
           isAdvance: advice.isAdvance,
+          isReimbursement,
           purposeOfAdvance: advice.purposeOfAdvance ?? undefined,
           previousPendingAdvanceAmount:
             advice.previousPendingAdvanceAmount !== null

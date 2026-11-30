@@ -25,6 +25,7 @@ import {
   paymentAdviceFormSchema,
   DOC_TYPES,
   DocType,
+  maxExpensesFor,
 } from "@/lib/validation/payment-advice";
 import {
   groupUploadedAttachments,
@@ -34,6 +35,7 @@ import {
 import { verifyUploadedAttachments } from "@/lib/attachments/verify-uploaded";
 import { validateCashVoucherBillUploads } from "@/lib/attachments/cash-voucher-bills";
 import { isActiveVendor } from "@/lib/advice/vendor-check";
+import { reimbursementIdsAmong } from "@/lib/reimbursement";
 import { captureVendorBankAccount } from "@/lib/advice/vendor-bank-accounts";
 import { todayInIst } from "@/lib/date-time";
 
@@ -79,11 +81,26 @@ export async function POST(
   }
   const values = parsed.data;
 
+  // A row submitted as a Reimbursement is resubmitted as one, and no other
+  // row can become one here: the flag is read from reimbursements, never
+  // trusted from the form. (With Reimbursement switched off nothing is one.)
+  const adviceIsReimbursement = (await reimbursementIdsAmong([advice.id])).has(advice.id);
+  if (values.isReimbursement !== adviceIsReimbursement || (values.isReimbursement && (values.isAdvance || values.isNewVendorRequest))) {
+    return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
+  }
+  const usesLineItems = (values.paymentMode === "CASH" || values.isReimbursement) && !values.isAdvance;
+  // The Cash or Online choice is fixed at submission: changing it would move
+  // the reference number to the other series.
+  if (adviceIsReimbursement && values.paymentMode !== advice.paymentMode) {
+    return NextResponse.json({ error: "The payment mode of a reimbursement cannot be changed." }, { status: 400 });
+  }
+
   // Same active-vendor guard as /api/submit — a resubmission can just as
   // easily arrive via a direct API call with a bypassed/stale vendorId.
   if (
     values.paymentMode === "NEFT" &&
     !values.isAdvance &&
+    !values.isReimbursement &&
     !values.isNewVendorRequest &&
     !(await isActiveVendor(values.vendorId!))
   ) {
@@ -123,13 +140,14 @@ export async function POST(
     byDocType,
     values.isAdvance,
     existingCounts,
-    values.paymentMode,
+    values.isReimbursement ? "CASH" : values.paymentMode,
+    maxExpensesFor(values.isReimbursement),
   );
   if (countError) return NextResponse.json({ error: countError }, { status: 400 });
   const existingCashItemIds = new Set(
     existingCashItems.filter((item) => item.attachmentId).map((item) => item.id),
   );
-  const cashBillError = values.paymentMode === "CASH" && !values.isAdvance
+  const cashBillError = usesLineItems
     ? validateCashVoucherBillUploads(values.cashVoucherItems, newAttachments, existingCashItemIds)
     : null;
   if (cashBillError) return NextResponse.json({ error: cashBillError }, { status: 400 });
@@ -172,7 +190,7 @@ export async function POST(
       existingCashItems.flatMap((item) => item.attachmentId ? [[item.id, item.attachmentId] as const] : []),
     );
     const retainedCashAttachmentIds = new Set(
-      values.paymentMode === "CASH" && !values.isAdvance
+      usesLineItems
         ? values.cashVoucherItems.flatMap((item) =>
             !newCashBillIds.has(item.clientKey) && item.id && oldCashAttachmentIdByItemId.has(item.id)
               ? [oldCashAttachmentIdByItemId.get(item.id)!]
@@ -214,10 +232,10 @@ export async function POST(
     // app/api/submit/route.ts for the same dual-representation reasoning.
     const billNo = values.isAdvance
       ? (values.billNo ?? advanceNo ?? serialNo)
-      : values.paymentMode === "CASH"
+      : usesLineItems
         ? (values.billNo ?? "")
         : values.billNo!;
-    const billDate = values.isAdvance || values.paymentMode === "CASH" ? (values.billDate ?? formDate) : values.billDate!;
+    const billDate = values.isAdvance || usesLineItems ? (values.billDate ?? formDate) : values.billDate!;
 
     await db.transaction(async (tx) => {
       await tx
@@ -258,16 +276,16 @@ export async function POST(
           billDate,
           amount: values.amount.toFixed(2),
           basicAmount:
-            values.paymentMode === "NEFT" && !values.isAdvance
+            values.paymentMode === "NEFT" && !values.isAdvance && !values.isReimbursement
               ? values.basicAmount!.toFixed(2)
               : null,
           gstAmount:
-            values.paymentMode === "NEFT" && !values.isAdvance
+            values.paymentMode === "NEFT" && !values.isAdvance && !values.isReimbursement
               ? values.gstAmount!.toFixed(2)
               : null,
           natureOfExpenditure: values.isAdvance
             ? values.purposeOfAdvance ?? ""
-            : values.paymentMode === "CASH"
+            : usesLineItems
               ? values.cashVoucherItems.map((item) => item.description).join("; ")
               : values.natureOfExpenditure ?? "",
           enclosures: values.enclosures ?? null,
@@ -301,7 +319,7 @@ export async function POST(
         })
         .where(eq(paymentAdvices.id, advice.id));
 
-      if (values.paymentMode === "NEFT" && !values.isAdvance && !values.isNewVendorRequest) {
+      if (values.paymentMode === "NEFT" && !values.isAdvance && !values.isReimbursement && !values.isNewVendorRequest) {
         await captureVendorBankAccount(tx, {
           vendorId: values.vendorId!,
           bankAccountNo: values.bankAccountNo!,
@@ -350,7 +368,7 @@ export async function POST(
           })),
         );
       }
-      if (values.paymentMode === "CASH" && !values.isAdvance) {
+      if (usesLineItems) {
         await tx.insert(cashVoucherItems).values(
           values.cashVoucherItems.map((item, sortOrder) => ({
             paymentAdviceId: advice.id,
@@ -501,7 +519,7 @@ export async function POST(
         amount: values.amount.toLocaleString("en-IN", { minimumFractionDigits: 2 }),
         natureOfExpenditure: values.isAdvance
           ? values.purposeOfAdvance ?? ""
-          : values.paymentMode === "CASH"
+          : usesLineItems
             ? values.cashVoucherItems.map((item) => item.description).join("; ")
             : values.natureOfExpenditure ?? "",
         billReference: billNo,

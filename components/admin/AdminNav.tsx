@@ -1,5 +1,6 @@
 "use client";
 
+import { REIMBURSEMENTS_NAME } from "@/lib/reimbursement-name";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -54,26 +55,36 @@ function navLinkClass(active: boolean): string {
   }`;
 }
 
+/** Shown after Refunds only while Reimbursement is switched on. */
+const REIMBURSEMENTS_ITEM: NavItem = {
+  href: "/admin/reimbursements",
+  label: REIMBURSEMENTS_NAME,
+  match: (p) => p.startsWith("/admin/reimbursements"),
+};
+
 export function AdminNav({
   roleLabel,
   changePasswordHref,
   authorityHref,
   pendingVendorRequestCount,
+  showReimbursements = false,
 }: {
   roleLabel: string;
   changePasswordHref: string;
   authorityHref: string | null;
   pendingVendorRequestCount: number;
+  showReimbursements?: boolean;
 }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const navItems = showReimbursements ? [...NAV_ITEMS, REIMBURSEMENTS_ITEM] : NAV_ITEMS;
 
   const extraLinks = authorityHref ? [{ href: authorityHref, label: "My Recommendations" }] : undefined;
 
   return (
     <>
-      <nav className="hidden items-center gap-x-6 gap-y-2 text-sm text-white/80 xl:flex">
-        {NAV_ITEMS.map((item) => (
+      <nav className="hidden flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/80 xl:flex">
+        {navItems.map((item) => (
           <Link key={item.href} href={item.href} className={navLinkClass(item.match(pathname))}>
             {item.label}
           </Link>
@@ -82,7 +93,7 @@ export function AdminNav({
         <Link href={STAFF_ITEM.href} className={navLinkClass(STAFF_ITEM.match(pathname))}>
           {STAFF_ITEM.label}
         </Link>
-        <div className="flex items-center gap-5 whitespace-nowrap border-l border-white/20 pl-6">
+        <div className="ml-auto flex items-center gap-5 whitespace-nowrap border-l border-white/20 pl-6">
           <NewSubmissionLink />
           <AccountMenu label={roleLabel} changePasswordHref={changePasswordHref} extraLinks={extraLinks} />
         </div>
@@ -111,7 +122,7 @@ export function AdminNav({
       {drawerOpen ? (
         <div id="admin-mobile-drawer" className="w-full border-t border-white/10 pt-3 xl:hidden">
           <div className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <DrawerLink key={item.href} href={item.href} active={item.match(pathname)} onNavigate={() => setDrawerOpen(false)}>
                 {item.label}
               </DrawerLink>

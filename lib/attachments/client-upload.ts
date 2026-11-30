@@ -3,6 +3,7 @@ import {
   DOC_TYPES,
   MAX_FILE_SIZE_BYTES,
   MAX_OTHER_ATTACHMENTS,
+  MAX_CASH_VOUCHER_EXPENSES,
   type DocType,
   type PaymentMode,
 } from "@/lib/validation/payment-advice";
@@ -56,6 +57,8 @@ export function validateAttachmentCounts(
   isAdvance: boolean,
   existingCounts?: Partial<Record<DocType, number>>,
   paymentMode?: PaymentMode,
+  /** One bill per expense row: 10 for a Cash Voucher, 20 for a Reimbursement. */
+  maxCashBills: number = MAX_CASH_VOUCHER_EXPENSES,
 ): string | null {
   if (byDocType.TAX_INVOICE.length > 1) return "Only one Tax Invoice file is allowed.";
   if (byDocType.APPROVAL_BUDGET.length > 1)
@@ -65,8 +68,8 @@ export function validateAttachmentCounts(
     return "Only one Delivery Challan file is allowed.";
   if (byDocType.OTHER.length > MAX_OTHER_ATTACHMENTS)
     return `At most ${MAX_OTHER_ATTACHMENTS} "Other" files are allowed.`;
-  if (byDocType.CASH_VOUCHER_BILL.length > 10)
-    return "At most 10 Cash Voucher bill files are allowed.";
+  if (byDocType.CASH_VOUCHER_BILL.length > maxCashBills)
+    return `At most ${maxCashBills} Cash Voucher bill files are allowed.`;
   // Purchase Order / Delivery Challan belong to the "Bill & Reference"
   // section, which only exists on the regular Payment Advice (NEFT) form —
   // Advance and Cash Voucher both hide that section entirely and have no

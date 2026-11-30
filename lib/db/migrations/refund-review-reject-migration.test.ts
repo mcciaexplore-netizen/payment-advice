@@ -24,7 +24,9 @@ describe("refund review reject migration (0033)", () => {
   it("is registered right after 0032, which is unchanged", () => {
     const journal = JSON.parse(fs.readFileSync(path.join(process.cwd(), "lib/db/migrations/meta/_journal.json"), "utf8"));
     const tags = journal.entries.map((entry: { tag: string }) => entry.tag);
-    expect(tags.at(-1)).toBe("0033_refund_review_reject");
-    expect(tags.at(-2)).toBe("0032_refund_request_reviews");
+    // 0034 (Reimbursement marker) follows it; 0033 itself is never edited.
+    const at = tags.indexOf("0033_refund_review_reject");
+    expect(at).toBeGreaterThan(0);
+    expect(tags[at - 1]).toBe("0032_refund_request_reviews");
   });
 });

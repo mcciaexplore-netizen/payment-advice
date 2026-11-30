@@ -736,6 +736,20 @@ export const refundRequestReviews = pgTable(
   ],
 );
 
+/** Marks a payment_advices row as a Reimbursement: one row per reimbursement,
+ * nothing for any other kind of submission. A Reimbursement is saved like a
+ * Cash Payment Voucher (Cash) or a NEFT Payment Advice (Online), so that row
+ * is what the existing Finance pipeline works on; this table only says "this
+ * one came from the Reimbursement form", for the Reimbursements admin tab and
+ * its label. Kept in its own table so payment_advices itself never changes
+ * shape and nothing existing depends on it. */
+export const reimbursements = pgTable("reimbursements", {
+  paymentAdviceId: uuid("payment_advice_id")
+    .primaryKey()
+    .references(() => paymentAdvices.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const auditLog = pgTable("audit_log", {
   id: uuid("id").primaryKey().defaultRandom(),
   paymentAdviceId: uuid("payment_advice_id").references(

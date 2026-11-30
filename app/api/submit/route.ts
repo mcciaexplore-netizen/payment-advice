@@ -10,6 +10,7 @@ import {
   cashVoucherItems,
   advanceParticulars,
   recommendingAuthorities,
+  reimbursements,
   vendorRequests,
 } from "@/lib/db/schema";
 import { notifyAuthorityApproval, notifySubmissionConfirmation } from "@/lib/email/notify";
@@ -24,6 +25,7 @@ import {
 import { parsePaymentAdviceFormData } from "@/lib/form-data";
 import {
   paymentAdviceFormSchema,
+  maxExpensesFor,
 } from "@/lib/validation/payment-advice";
 import {
   groupUploadedAttachments,
@@ -33,6 +35,8 @@ import {
 import { verifyUploadedAttachments } from "@/lib/attachments/verify-uploaded";
 import { validateCashVoucherBillUploads } from "@/lib/attachments/cash-voucher-bills";
 import { isActiveVendor } from "@/lib/advice/vendor-check";
+import { reimbursementEnabled, reimbursementEntryVisible } from "@/lib/reimbursement";
+import { REIMBURSEMENT_NAME } from "@/lib/reimbursement-name";
 import { captureVendorBankAccount } from "@/lib/advice/vendor-bank-accounts";
 import { todayInIst } from "@/lib/date-time";
 
@@ -55,6 +59,27 @@ export async function POST(req: NextRequest) {
   }
   const values = parsed.data;
 
+  // Reimbursement: Cash is saved like a Cash Payment Voucher, Online like a
+  // NEFT Payment Advice with the expense line items, plus a row in
+  // reimbursements (migration 0034) that marks it. Until the owner applies
+  // that migration and sets REIMBURSEMENT_ENABLED=true it must not save.
+  if (values.isReimbursement) {
+    if (!reimbursementEntryVisible()) {
+      return NextResponse.json({ error: `${REIMBURSEMENT_NAME} is not enabled yet.` }, { status: 404 });
+    }
+    if (values.isAdvance || values.isNewVendorRequest) {
+      return NextResponse.json({ error: "Invalid reimbursement details." }, { status: 400 });
+    }
+    if (!reimbursementEnabled()) {
+      // Outside production only: the form was valid, nothing is saved or
+      // uploaded. Answered before any database access.
+      return NextResponse.json({ previewOnly: true });
+    }
+  }
+  // Rows from a Cash Voucher or NEFT expense (not Reimbursement) keep their
+  // exact old behaviour: every reimbursement rule below is gated on this.
+  const usesLineItems = (values.paymentMode === "CASH" || values.isReimbursement) && !values.isAdvance;
+
   // Zod only checked vendorId is a UUID-shaped string; confirm it's an
   // actual, currently-active vendor before writing anything — closes the
   // direct-API-bypass path where a caller skips the typeahead entirely and
@@ -63,6 +88,7 @@ export async function POST(req: NextRequest) {
   if (
     values.paymentMode === "NEFT" &&
     !values.isAdvance &&
+    !values.isReimbursement &&
     !values.isNewVendorRequest &&
     !(await isActiveVendor(values.vendorId!))
   ) {
@@ -78,9 +104,17 @@ export async function POST(req: NextRequest) {
   }
   const attachmentInputs = attachmentResult.attachments;
   const byDocType = groupUploadedAttachments(attachmentInputs);
-  const countError = validateAttachmentCounts(byDocType, values.isAdvance, undefined, values.paymentMode);
+  // An Online reimbursement has the Cash Voucher's attachment rules (one bill
+  // per expense, no Tax Invoice), so it is validated as CASH here.
+  const countError = validateAttachmentCounts(
+    byDocType,
+    values.isAdvance,
+    undefined,
+    values.isReimbursement ? "CASH" : values.paymentMode,
+    maxExpensesFor(values.isReimbursement),
+  );
   if (countError) return NextResponse.json({ error: countError }, { status: 400 });
-  const cashBillError = values.paymentMode === "CASH" && !values.isAdvance
+  const cashBillError = usesLineItems
     ? validateCashVoucherBillUploads(values.cashVoucherItems, attachmentInputs)
     : null;
   if (cashBillError) return NextResponse.json({ error: cashBillError }, { status: 400 });
@@ -149,10 +183,10 @@ export async function POST(req: NextRequest) {
       // any insert below fails, the counter rolls back with the submission.
       billNo = values.isAdvance
         ? (values.billNo ?? advanceNo ?? serialNo)
-        : values.paymentMode === "CASH"
+        : usesLineItems
           ? (values.billNo ?? "")
           : values.billNo!;
-      const billDate = values.isAdvance || values.paymentMode === "CASH" ? (values.billDate ?? formDate) : values.billDate!;
+      const billDate = values.isAdvance || usesLineItems ? (values.billDate ?? formDate) : values.billDate!;
 
       const [advice] = await tx
         .insert(paymentAdvices)
@@ -189,11 +223,11 @@ export async function POST(req: NextRequest) {
           billDate,
           amount: values.amount.toFixed(2),
           basicAmount:
-            values.paymentMode === "NEFT" && !values.isAdvance
+            values.paymentMode === "NEFT" && !values.isAdvance && !values.isReimbursement
               ? values.basicAmount!.toFixed(2)
               : null,
           gstAmount:
-            values.paymentMode === "NEFT" && !values.isAdvance
+            values.paymentMode === "NEFT" && !values.isAdvance && !values.isReimbursement
               ? values.gstAmount!.toFixed(2)
               : null,
           // Mirrored into this NOT NULL column so every existing reader
@@ -201,7 +235,7 @@ export async function POST(req: NextRequest) {
           // — same dual-representation pattern cash_voucher_items uses.
           natureOfExpenditure: values.isAdvance
             ? values.purposeOfAdvance ?? ""
-            : values.paymentMode === "CASH"
+            : usesLineItems
               ? values.cashVoucherItems.map((item) => item.description).join("; ")
               : values.natureOfExpenditure ?? "",
           enclosures: values.enclosures ?? null,
@@ -221,7 +255,13 @@ export async function POST(req: NextRequest) {
         })
         .returning();
 
-      if (values.paymentMode === "NEFT" && !values.isAdvance && !values.isNewVendorRequest) {
+      // Marks this row as a Reimbursement, in the same transaction, so a
+      // failure here saves nothing and consumes no number.
+      if (values.isReimbursement) {
+        await tx.insert(reimbursements).values({ paymentAdviceId: advice.id });
+      }
+
+      if (values.paymentMode === "NEFT" && !values.isAdvance && !values.isReimbursement && !values.isNewVendorRequest) {
         await captureVendorBankAccount(tx, {
           vendorId: values.vendorId!,
           bankAccountNo: values.bankAccountNo!,
@@ -244,7 +284,7 @@ export async function POST(req: NextRequest) {
         })),
       );
 
-      if (values.paymentMode === "CASH" && !values.isAdvance) {
+      if (usesLineItems) {
         await tx.insert(cashVoucherItems).values(
           values.cashVoucherItems.map((item, sortOrder) => ({
             paymentAdviceId: advice.id,
@@ -359,7 +399,7 @@ export async function POST(req: NextRequest) {
         amount: values.amount.toLocaleString("en-IN", { minimumFractionDigits: 2 }),
         natureOfExpenditure: values.isAdvance
           ? values.purposeOfAdvance ?? ""
-          : values.paymentMode === "CASH"
+          : usesLineItems
             ? values.cashVoucherItems.map((item) => item.description).join("; ")
             : values.natureOfExpenditure ?? "",
         billReference: billNo,
