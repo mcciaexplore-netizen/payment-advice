@@ -52,7 +52,7 @@ Design system: Navy `#0B1F3A`, Forest green `#2E8B57`, Amber `#E8A33D`. Headings
 **Last updated:** 30 November 2026, by Codex (Payment Advice submitter and vendor bank autofill, branch `feature/payment-advice-history-autofill`, pushed for owner review; not merged; see entry below)
 
 ### In review: Payment Advice repeat-submitter autofill (Codex, 2026-11-30, branch `feature/payment-advice-history-autofill`, pushed for owner review)
-- Staff matches reuse the submitter's email from the staff directory and the latest valid department and branch from existing Payment Advice / refund history; the last active recommending authority from Payment Advice history is also selected.
+- When a submitter name exactly matches a staff record, the form applies email, the latest valid department and branch from existing Payment Advice / refund history, and the last active recommending authority from Payment Advice history.
 - When a vendor with a known bank account is selected, the existing account number, IFSC and beneficiary autofill now also restores Bank Name from the matching historical Payment Advice. Existing multiple-account selection remains in effect.
 - No schema or migration changes. Validation checks were not run in this session. Awaiting owner review and merge; no production deployment performed by Codex.
 
@@ -1725,7 +1725,7 @@ Status legend: 🔴 unverified / high risk · 🟡 unverified / lower risk · �
 
 ## 6. Session Log
 
-2026-11-30 - Codex - Created `feature/payment-advice-history-autofill` from the latest `origin/main`. Added submitter department, branch and previous active recommending authority autofill from history, plus Bank Name autofill alongside existing vendor bank-account fields. No schema change. Pushed branch for owner review; no tests or production deployment performed.
+2026-11-30 - Codex - Created `feature/payment-advice-history-autofill` from the latest `origin/main`. Added exact-name submitter autofill for department, branch and previous active recommending authority from history, plus Bank Name autofill alongside existing vendor bank-account fields. A follow-up completed the department/branch form wiring after the initial push. No schema change. Pushed branch for owner review; no tests or production deployment performed.
 
 2026-11-25 - Claude Opus 5.5 - Owner-approved: applied migrations 0032 and 0033 to the shared DB, both verified, production healthy after each. Local live test of refund Send back / Reject with email made impossible (preview mode, credentials empty, network guard); test refunds REF/MCCIA/2026-27/0009 to 0012 left in place, closed and marked TEST DO NOT PAY. PR #34 not merged, no Vercel env change.
 
