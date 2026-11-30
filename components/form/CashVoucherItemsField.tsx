@@ -9,7 +9,7 @@ import {
   calculateCashVoucherTotal,
 } from "@/lib/validation/payment-advice";
 
-const MAX_EXPENSES = 10;
+const DEFAULT_MAX_EXPENSES = 10;
 
 export function CashVoucherItemsField({
   register,
@@ -20,6 +20,7 @@ export function CashVoucherItemsField({
   onFilesChange,
   onItemRemoved,
   maxBillDate,
+  maxExpenses = DEFAULT_MAX_EXPENSES,
 }: {
   register: UseFormRegister<PaymentAdviceFormInput>;
   control: Control<PaymentAdviceFormInput>;
@@ -29,6 +30,8 @@ export function CashVoucherItemsField({
   onFilesChange: (clientKey: string, files: File[]) => void;
   onItemRemoved: (clientKey: string) => void;
   maxBillDate: string;
+  /** How many expense rows may be added: 10 for a Cash Voucher, 20 for a Reimbursement. */
+  maxExpenses?: number;
 }) {
   const { fields, append, remove } = useFieldArray({ control, name: "cashVoucherItems" });
   const watched = useWatch({ control, name: "cashVoucherItems" }) as CashVoucherItem[] | undefined;
@@ -36,7 +39,7 @@ export function CashVoucherItemsField({
   const fieldErrors = errors.cashVoucherItems;
 
   function addRow() {
-    if (fields.length >= MAX_EXPENSES) return;
+    if (fields.length >= maxExpenses) return;
     append({
       clientKey: crypto.randomUUID(),
       billNo: "",
@@ -117,7 +120,7 @@ export function CashVoucherItemsField({
       </div>
 
       <div className="mt-4">
-        {fields.length < MAX_EXPENSES ? (
+        {fields.length < maxExpenses ? (
           <button
             type="button"
             onClick={addRow}
@@ -127,7 +130,7 @@ export function CashVoucherItemsField({
           </button>
         ) : (
           <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            Maximum 10 expenses per submission - contact Accounts if you need to submit more.
+            Maximum {maxExpenses} expenses per submission - contact Accounts if you need to submit more.
           </p>
         )}
       </div>

@@ -25,6 +25,7 @@ import {
   paymentAdviceFormSchema,
   DOC_TYPES,
   DocType,
+  maxExpensesFor,
 } from "@/lib/validation/payment-advice";
 import {
   groupUploadedAttachments,
@@ -140,6 +141,7 @@ export async function POST(
     values.isAdvance,
     existingCounts,
     values.isReimbursement ? "CASH" : values.paymentMode,
+    maxExpensesFor(values.isReimbursement),
   );
   if (countError) return NextResponse.json({ error: countError }, { status: 400 });
   const existingCashItemIds = new Set(

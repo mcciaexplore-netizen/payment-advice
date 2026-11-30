@@ -34,6 +34,7 @@ import {
   MAX_OTHER_ATTACHMENTS,
   DocType,
   calculateCashVoucherTotal,
+  maxExpensesFor,
   BRANCH_OPTIONS,
   DEPARTMENT_OPTIONS,
 } from "@/lib/validation/payment-advice";
@@ -1191,6 +1192,7 @@ export function PaymentAdviceForm({
               control={control}
               errors={errors}
               maxBillDate={today}
+              maxExpenses={maxExpensesFor(isReimbursement)}
               filesByItem={cashVoucherBillFiles}
               existingFileNames={existingCashVoucherItemAttachments}
               onFilesChange={(clientKey, files) => setCashVoucherBillFiles((current) => ({ ...current, [clientKey]: files }))}

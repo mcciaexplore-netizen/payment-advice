@@ -145,6 +145,31 @@ describe("POST /api/submit for a Reimbursement", () => {
     expect(order.indexOf(paymentAdvices)).toBeLessThan(order.indexOf(reimbursements));
   });
 
+  it("takes up to 20 expense rows (each with its own bill) for a reimbursement, but a Cash Payment Voucher stays at 10", async () => {
+    vi.stubEnv("REIMBURSEMENT_ENABLED", "true");
+    const many = (count: number) => {
+      const keys = Array.from({ length: count }, (_, index) => `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`);
+      return {
+        cashVoucherItems: JSON.stringify(keys.map((clientKey, index) => ({ clientKey, description: `Expense ${index + 1}`, amount: 10 }))),
+        amount: String(count * 10),
+        uploadedAttachments: JSON.stringify(keys.map((cashVoucherItemKey, index) => ({
+          docType: "CASH_VOUCHER_BILL", fileName: `bill-${index}.pdf`, blobPathname: `pending-uploads/batch/bill-${index}.pdf`,
+          blobUrl: `https://blob.example.test/bill-${index}.pdf`, sizeBytes: 1000, cashVoucherItemKey,
+        }))),
+      };
+    };
+    for (const paymentMode of ["CASH", "NEFT"]) {
+      state.inserts = [];
+      expect((await POST(request({ isReimbursement: "true", paymentMode, ...many(20) }))).status).toBe(200);
+      expect(insertedInto(cashVoucherItems)[0].values).toHaveLength(20);
+      expect(insertedInto(attachments)[0].values).toHaveLength(20);
+      expect((await POST(request({ isReimbursement: "true", paymentMode, ...many(21) }))).status).toBe(400);
+    }
+    state.inserts = [];
+    expect((await POST(request({ paymentMode: "CASH", ...many(11) }))).status).toBe(400);
+    expect(state.inserts).toHaveLength(0);
+  });
+
   it("an ordinary Cash Payment Voucher is unchanged: lines saved, and no marker even with the switch on", async () => {
     vi.stubEnv("REIMBURSEMENT_ENABLED", "true");
     const response = await POST(request({ paymentMode: "CASH" }));

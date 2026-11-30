@@ -54,10 +54,12 @@ describe("Payment Desk dedicated public pages", () => {
     const form = read("components/form/PaymentAdviceForm.tsx");
     const cashItems = read("components/form/CashVoucherItemsField.tsx");
     expect(form).toContain("clientKey: crypto.randomUUID()");
-    expect(cashItems).toContain("if (fields.length >= MAX_EXPENSES) return");
+    expect(cashItems).toContain("if (fields.length >= maxExpenses) return");
     expect(cashItems).toContain("append({");
     expect(cashItems.match(/append\(\{/g)).toHaveLength(1);
-    expect(cashItems).toContain("Maximum 10 expenses per submission");
+    // Cash Voucher keeps 10 rows; Reimbursement passes 20 (see reimbursement tests).
+    expect(cashItems).toContain("const DEFAULT_MAX_EXPENSES = 10");
+    expect(cashItems).toContain("expenses per submission");
     expect(cashItems).not.toContain('amount: 0');
     expect(read("components/form/LineItemsField.tsx")).toContain('append({ description: "", amount: undefined as unknown as number })');
   });

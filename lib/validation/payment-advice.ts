@@ -536,11 +536,12 @@ export const paymentAdviceFormSchema = z
             message: "Add at least one expenditure line item",
           });
         }
-        if (data.cashVoucherItems.length > 10) {
+        const maxExpenses = maxExpensesFor(data.isReimbursement);
+        if (data.cashVoucherItems.length > maxExpenses) {
           ctx.addIssue({
             code: "custom",
             path: ["cashVoucherItems"],
-            message: "Maximum 10 expenses per submission",
+            message: `Maximum ${maxExpenses} expenses per submission`,
           });
         }
         data.cashVoucherItems.forEach((item, index) => {
@@ -575,6 +576,13 @@ export type PaymentAdviceFormInput = z.input<typeof paymentAdviceFormSchema>;
 export type PaymentAdviceFormValues = z.infer<typeof paymentAdviceFormSchema>;
 
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+/** Expense rows (each with its own bill) one submission may carry: 10 for a
+ * Cash Payment Voucher, 20 for a Reimbursement. */
+export const MAX_CASH_VOUCHER_EXPENSES = 10;
+export const MAX_REIMBURSEMENT_EXPENSES = 20;
+export function maxExpensesFor(isReimbursement: boolean): number {
+  return isReimbursement ? MAX_REIMBURSEMENT_EXPENSES : MAX_CASH_VOUCHER_EXPENSES;
+}
 export const MAX_OTHER_ATTACHMENTS = 3;
 
 export const billPassedForSchema = (amount: number) =>
