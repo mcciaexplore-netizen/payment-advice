@@ -20,6 +20,7 @@ import { storeSubmissionSummary } from "@/lib/submission-summary";
 import { bankDetailsMismatch, invoiceBeneficiaryName } from "@/lib/invoice-autofill";
 import { resolveAutoFillEmail } from "@/lib/form/staff-email-autofill";
 import { resolveSourceFieldAutoFill } from "@/lib/form/source-field-autofill";
+import { resolveStaffBranch, resolveStaffDepartment } from "@/lib/form/staff-history-autofill";
 import {
   safeUploadFileName,
   type UploadedAttachment,
@@ -165,6 +166,8 @@ export function PaymentAdviceForm({
   // (safe to replace on the next match change) apart from a real manual
   // edit or an /edit/[token] resubmit prefill (never touched).
   const lastAutoFilledEmailRef = useRef<string | null>(null);
+  const lastAutoFilledDepartmentRef = useRef<string | null>(null);
+  const lastAutoFilledBranchRef = useRef<string | null>(null);
 
   const paymentMode = useWatch({ control, name: "paymentMode" });
   const hasBankDetailsMismatch = useWatch({ control, name: "bankDetailsMismatch" }) ?? false;
@@ -305,6 +308,40 @@ export function PaymentAdviceForm({
     } else if (action.type === "clear") {
       setValue("submittedByEmail", "");
       lastAutoFilledEmailRef.current = null;
+    }
+
+    const departmentSelection = resolveStaffDepartment(staff?.department ?? null);
+    const department = departmentSelection?.submittedByDepartment ?? "";
+    const departmentAction = resolveSourceFieldAutoFill(
+      department,
+      getValues("submittedByDepartment") ?? "",
+      lastAutoFilledDepartmentRef.current,
+    );
+    if (departmentAction.type === "fill" && departmentSelection) {
+      setValue("submittedByDepartmentOption", departmentSelection.option);
+      setValue("submittedByDepartment", departmentSelection.submittedByDepartment);
+      lastAutoFilledDepartmentRef.current = department;
+    } else if (departmentAction.type === "clear") {
+      setValue(
+        "submittedByDepartmentOption",
+        "" as PaymentAdviceFormInput["submittedByDepartmentOption"],
+      );
+      setValue("submittedByDepartment", "");
+      lastAutoFilledDepartmentRef.current = null;
+    }
+
+    const branch = resolveStaffBranch(staff?.branch ?? null) ?? "";
+    const branchAction = resolveSourceFieldAutoFill(
+      branch,
+      getValues("branch") ?? "",
+      lastAutoFilledBranchRef.current,
+    );
+    if (branchAction.type === "fill") {
+      setValue("branch", branch as PaymentAdviceFormInput["branch"]);
+      lastAutoFilledBranchRef.current = branch;
+    } else if (branchAction.type === "clear") {
+      setValue("branch", "" as PaymentAdviceFormInput["branch"]);
+      lastAutoFilledBranchRef.current = null;
     }
   }
 
