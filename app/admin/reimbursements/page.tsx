@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { and, count, desc, inArray, sum } from "drizzle-orm";
+import { and, count, desc, sum } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { paymentAdvices, reimbursements } from "@/lib/db/schema";
+import { paymentAdvices } from "@/lib/db/schema";
 import { ReimbursementsView, TABS, type ReimbursementRow } from "@/components/admin/ReimbursementsView";
 import { getAdminSession } from "@/lib/admin-session";
 import { defaultPaymentModeForRoles } from "@/lib/admin/role-scope";
@@ -14,7 +14,7 @@ import {
   parseAdviceFilterParams,
   searchParamsRecordToURLSearchParams,
 } from "@/lib/admin/filters";
-import { reimbursementEnabled } from "@/lib/reimbursement";
+import { isReimbursementCondition, reimbursementEnabled } from "@/lib/reimbursement";
 
 type SearchParamsRecord = Record<string, string | string[] | undefined>;
 
@@ -41,8 +41,7 @@ export default async function ReimbursementsPage({ searchParams }: { searchParam
   const pageParam = Array.isArray(sp.page) ? sp.page[0] : sp.page;
   const page = Math.max(1, Number(pageParam) || 1);
 
-  const isReimbursement = inArray(paymentAdvices.id, db.select({ id: reimbursements.paymentAdviceId }).from(reimbursements));
-  const baseWhere = and(isReimbursement, buildAdviceWhere(filterParams));
+  const baseWhere = and(isReimbursementCondition(), buildAdviceWhere(filterParams));
   const where = and(baseWhere, buildTabCondition(tab));
 
   let loaded: { rows: ReimbursementRow[]; totals: { count: number; sum: string | null } | undefined; tabCounts: number[] } | null = null;

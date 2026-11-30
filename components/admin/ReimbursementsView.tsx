@@ -116,59 +116,7 @@ export function ReimbursementsView({ sp, tab, page, filterParams, rows, totalCou
         </div>
       </form>
 
-      <div className="overflow-x-auto rounded-md border border-gray-200">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-            <tr>
-              <th className="px-4 py-3">Reference No.</th>
-              <th className="px-4 py-3">Form Date</th>
-              <th className="px-4 py-3">Submitted By</th>
-              <th className="px-4 py-3">Department / Branch</th>
-              <th className="px-4 py-3">Mode</th>
-              <th className="px-4 py-3 text-right">Amount</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-500">No reimbursements match these filters.</td></tr>
-            ) : rows.map((row) => {
-              const sendBack = sentBackStatus(row.sentBackAt, row.editTokenExpiresAt);
-              return (
-                <tr key={row.id} className={`border-b border-gray-100 last:border-0 hover:bg-gray-50 ${tab === "sent_back" && sendBack?.isExpired ? "bg-red-50/70" : tab === "sent_back" && sendBack?.isStale ? "bg-amber-50/70" : ""}`}>
-                  <td className="whitespace-nowrap px-4 py-3 font-medium text-[#0b1f3a]">
-                    {displayNoFor(row.paymentMode as PaymentMode, row.serialNo, row.cashVoucherNo)}
-                    <span className="mt-1 flex w-fit rounded-full bg-fuchsia-50 px-2 py-0.5 text-[11px] font-normal text-fuchsia-800">Reimbursement</span>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3">{formatDateOnly(row.formDate)}</td>
-                  <td className="px-4 py-3"><div>{row.submittedByName}</div><div className="text-xs text-gray-500">{row.submittedByEmail}</div></td>
-                  <td className="px-4 py-3"><div>{row.submittedByDepartment}</div><div className="text-xs text-gray-500">{row.branch ?? ""}</div></td>
-                  <td className="whitespace-nowrap px-4 py-3">{MODE_LABEL[row.paymentMode] ?? row.paymentMode}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right">₹ {formatAmount(row.amount)}</td>
-                  <td className="px-4 py-3">
-                    <StageBadge
-                      stage={pipelineStageFor({
-                        status: row.status,
-                        approvedAt: row.authorityApprovedAt,
-                        financeReceivedAt: row.financeReceivedAt,
-                        verifiedAt: row.verifiedAt,
-                        paymentDoneAt: row.paymentDoneAt,
-                        paymentMode: row.paymentMode,
-                        totalPaid: row.totalPaid,
-                        isAdvance: false,
-                      })}
-                    />
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    <Link href={`/admin/advice/${row.id}`} className="font-medium text-[#0b1f3a] hover:underline">Open</Link>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <ReimbursementsTable rows={rows} tab={tab} />
 
       <div className="flex items-center justify-between text-sm text-gray-600">
         <span>Page {page} of {totalPages}</span>
@@ -178,6 +126,66 @@ export function ReimbursementsView({ sp, tab, page, filterParams, rows, totalCou
         </div>
       </div>
     </div>
+  );
+}
+
+/** The reimbursements table: shared by the Reimbursements tab and the
+ * Finance dashboard section. */
+export function ReimbursementsTable({ rows, tab = "all" }: { rows: ReimbursementRow[]; tab?: AdminTab }) {
+  return (
+  <div className="overflow-x-auto rounded-md border border-gray-200">
+    <table className="w-full text-left text-sm">
+      <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+        <tr>
+          <th className="px-4 py-3">Reference No.</th>
+          <th className="px-4 py-3">Form Date</th>
+          <th className="px-4 py-3">Submitted By</th>
+          <th className="px-4 py-3">Department / Branch</th>
+          <th className="px-4 py-3">Mode</th>
+          <th className="px-4 py-3 text-right">Amount</th>
+          <th className="px-4 py-3">Status</th>
+          <th className="px-4 py-3">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.length === 0 ? (
+          <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-500">No reimbursements match these filters.</td></tr>
+        ) : rows.map((row) => {
+          const sendBack = sentBackStatus(row.sentBackAt, row.editTokenExpiresAt);
+          return (
+            <tr key={row.id} className={`border-b border-gray-100 last:border-0 hover:bg-gray-50 ${tab === "sent_back" && sendBack?.isExpired ? "bg-red-50/70" : tab === "sent_back" && sendBack?.isStale ? "bg-amber-50/70" : ""}`}>
+              <td className="whitespace-nowrap px-4 py-3 font-medium text-[#0b1f3a]">
+                {displayNoFor(row.paymentMode as PaymentMode, row.serialNo, row.cashVoucherNo)}
+                <span className="mt-1 flex w-fit rounded-full bg-fuchsia-50 px-2 py-0.5 text-[11px] font-normal text-fuchsia-800">Reimbursement</span>
+              </td>
+              <td className="whitespace-nowrap px-4 py-3">{formatDateOnly(row.formDate)}</td>
+              <td className="px-4 py-3"><div>{row.submittedByName}</div><div className="text-xs text-gray-500">{row.submittedByEmail}</div></td>
+              <td className="px-4 py-3"><div>{row.submittedByDepartment}</div><div className="text-xs text-gray-500">{row.branch ?? ""}</div></td>
+              <td className="whitespace-nowrap px-4 py-3">{MODE_LABEL[row.paymentMode] ?? row.paymentMode}</td>
+              <td className="whitespace-nowrap px-4 py-3 text-right">₹ {formatAmount(row.amount)}</td>
+              <td className="px-4 py-3">
+                <StageBadge
+                  stage={pipelineStageFor({
+                    status: row.status,
+                    approvedAt: row.authorityApprovedAt,
+                    financeReceivedAt: row.financeReceivedAt,
+                    verifiedAt: row.verifiedAt,
+                    paymentDoneAt: row.paymentDoneAt,
+                    paymentMode: row.paymentMode,
+                    totalPaid: row.totalPaid,
+                    isAdvance: false,
+                  })}
+                />
+              </td>
+              <td className="whitespace-nowrap px-4 py-3">
+                <Link href={`/admin/advice/${row.id}`} className="font-medium text-[#0b1f3a] hover:underline">Open</Link>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
   );
 }
 

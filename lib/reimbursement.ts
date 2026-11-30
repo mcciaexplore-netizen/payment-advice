@@ -1,6 +1,6 @@
 import { inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { reimbursements } from "@/lib/db/schema";
+import { paymentAdvices, reimbursements } from "@/lib/db/schema";
 
 /** Feature flag for Reimbursement. Saving one needs the reimbursements table
  * (migration 0034), which the owner applies, so saving is off everywhere
@@ -16,6 +16,12 @@ export function reimbursementEnabled(): boolean {
  * production. */
 export function reimbursementEntryVisible(): boolean {
   return process.env.NODE_ENV !== "production" || reimbursementEnabled();
+}
+
+/** SQL condition: this payment advice row came from the Reimbursement form.
+ * Only build it while the switch is on (it reads the reimbursements table). */
+export function isReimbursementCondition() {
+  return inArray(paymentAdvices.id, db.select({ id: reimbursements.paymentAdviceId }).from(reimbursements));
 }
 
 /** Which of these payment advice ids came from the Reimbursement form. With the

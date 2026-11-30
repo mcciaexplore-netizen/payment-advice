@@ -35,14 +35,17 @@ export function PipelineSummary({
   metrics,
   hrefFor,
   stages = PIPELINE_SUMMARY_STAGES,
+  title = "Pipeline Summary",
 }: {
   metrics: PipelineSummaryMetric[];
   hrefFor?: (tab: string) => string;
   stages?: PipelineSummaryStage[];
+  /** Heading above the cards; null for none (when the caller supplies its own). */
+  title?: string | null;
 }) {
   return (
     <section>
-      <h2 className="mb-3 font-heading text-xl text-[#0b1f3a]">Pipeline Summary</h2>
+      {title === null ? null : <h2 className="mb-3 font-heading text-xl text-[#0b1f3a]">{title}</h2>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {stages.map(({ tab, label, styleStage }) => {
           const metric = metrics.find((row) => row.tab === tab) ?? { count: 0, sum: 0 };
