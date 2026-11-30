@@ -99,6 +99,7 @@ export const config = {
     "/cash-voucher",
     "/advance",
     "/refund",
+    "/reimbursement",
     "/forwarding-memo",
     "/admin/:path*",
     "/api/admin/:path*",

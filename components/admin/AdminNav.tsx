@@ -54,26 +54,36 @@ function navLinkClass(active: boolean): string {
   }`;
 }
 
+/** Shown after Refunds only while Reimbursement is switched on. */
+const REIMBURSEMENTS_ITEM: NavItem = {
+  href: "/admin/reimbursements",
+  label: "Reimbursements",
+  match: (p) => p.startsWith("/admin/reimbursements"),
+};
+
 export function AdminNav({
   roleLabel,
   changePasswordHref,
   authorityHref,
   pendingVendorRequestCount,
+  showReimbursements = false,
 }: {
   roleLabel: string;
   changePasswordHref: string;
   authorityHref: string | null;
   pendingVendorRequestCount: number;
+  showReimbursements?: boolean;
 }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const navItems = showReimbursements ? [...NAV_ITEMS, REIMBURSEMENTS_ITEM] : NAV_ITEMS;
 
   const extraLinks = authorityHref ? [{ href: authorityHref, label: "My Recommendations" }] : undefined;
 
   return (
     <>
       <nav className="hidden items-center gap-x-6 gap-y-2 text-sm text-white/80 xl:flex">
-        {NAV_ITEMS.map((item) => (
+        {navItems.map((item) => (
           <Link key={item.href} href={item.href} className={navLinkClass(item.match(pathname))}>
             {item.label}
           </Link>
@@ -111,7 +121,7 @@ export function AdminNav({
       {drawerOpen ? (
         <div id="admin-mobile-drawer" className="w-full border-t border-white/10 pt-3 xl:hidden">
           <div className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <DrawerLink key={item.href} href={item.href} active={item.match(pathname)} onNavigate={() => setDrawerOpen(false)}>
                 {item.label}
               </DrawerLink>

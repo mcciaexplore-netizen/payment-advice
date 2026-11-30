@@ -3,8 +3,9 @@ import Link from "next/link";
 import { PublicLoginMenu } from "@/components/public/PublicLoginMenu";
 import { NSW_BRANCH_LOGIN_URL } from "@/lib/external-links";
 import { refundEntryVisible } from "@/lib/refund-requests";
+import { reimbursementEntryVisible } from "@/lib/reimbursement";
 
-type Accent = "green" | "amber" | "violet" | "blue" | "rose" | "teal";
+type Accent = "green" | "amber" | "violet" | "blue" | "rose" | "teal" | "fuchsia";
 type ChoiceCardProps = { href: string; title: string; description: string; accent: Accent };
 
 const ACCENTS: Record<Accent, { border: string; bar: string }> = {
@@ -14,6 +15,7 @@ const ACCENTS: Record<Accent, { border: string; bar: string }> = {
   blue: { border: "border-sky-300 hover:border-sky-600", bar: "bg-sky-600" },
   rose: { border: "border-rose-300 hover:border-rose-600", bar: "bg-rose-600" },
   teal: { border: "border-teal-300 hover:border-teal-600", bar: "bg-teal-600" },
+  fuchsia: { border: "border-fuchsia-300 hover:border-fuchsia-600", bar: "bg-fuchsia-600" },
 };
 
 const paymentAdvice: ChoiceCardProps = { href: "/payment-advice", title: "Payment Advice", description: "For payments made by NEFT to a vendor or beneficiary.", accent: "green" };
@@ -21,6 +23,7 @@ const cashVoucher: ChoiceCardProps = { href: "/cash-voucher", title: "Cash Payme
 const advance: ChoiceCardProps = { href: "/advance", title: "Advance Payment Form", description: "For money needed before travel, events, or other planned expenses.", accent: "violet" };
 const forwardingMemo: ChoiceCardProps = { href: "/forwarding-memo", title: "Forwarding Memo", description: "For forwarding cheques, demand drafts, and other instruments to Accounts.", accent: "green" };
 const cashReceipt: ChoiceCardProps = { href: "/cash-receipt", title: "Cash Receipt", description: "Create and print branch-numbered receipts for cash received.", accent: "blue" };
+const reimbursement: ChoiceCardProps = { href: "/reimbursement", title: "Reimbursement", description: "For expense reimbursements paid to the submitter, in cash or online.", accent: "fuchsia" };
 const refund: ChoiceCardProps = { href: "/refund", title: "Third Party Refund", description: "Request a third party refund with payee, amount, bank details, and documents.", accent: "teal" };
 
 // Literal class names so Tailwind generates them.
@@ -37,9 +40,12 @@ export default function PaymentDeskPage() {
   // Owner-set order (2026-10-16). With Refund: two full rows of three on
   // desktop. Without it: Forwarding Memo moves ahead of Cash Receipt so the
   // last card (Cash Receipt) is the one that fills the gap.
-  const forms = refundEntryVisible()
+  const baseForms = refundEntryVisible()
     ? [paymentAdvice, cashVoucher, advance, refund, cashReceipt, forwardingMemo]
     : [paymentAdvice, cashVoucher, advance, forwardingMemo, cashReceipt];
+  // Reimbursement comes last, below the other forms, and only once it is
+  // switched on (always shown in local development, as a preview).
+  const forms = reimbursementEntryVisible() ? [...baseForms, reimbursement] : baseForms;
   const last = lastCardSpans(forms.length);
 
   return <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-6 py-5">

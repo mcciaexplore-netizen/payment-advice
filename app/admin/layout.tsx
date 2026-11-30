@@ -5,6 +5,7 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { getAdminSession } from "@/lib/admin-session";
 import { hasRole } from "@/lib/auth";
 import { getPendingVendorRequestCount } from "@/lib/advice/vendor-requests";
+import { reimbursementEnabled } from "@/lib/reimbursement";
 
 const ROLE_LABELS: Record<string, string> = {
   PAYMENT_ADVICE: "Payment Advice",
@@ -55,6 +56,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               changePasswordHref="/admin/change-password"
               authorityHref={hasRole(session, "AUTHORITY") ? "/authority" : null}
               pendingVendorRequestCount={pendingVendorRequestCount}
+              showReimbursements={reimbursementEnabled()}
             />
           ) : null}
         </div>
