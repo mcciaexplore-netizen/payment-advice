@@ -3,5 +3,5 @@
  * form and the admin screens always say the same thing. The route, table and
  * switch keep their short internal names (/reimbursement, reimbursements,
  * REIMBURSEMENT_ENABLED). */
-export const REIMBURSEMENT_NAME = "Staff (Internal) Reimbursement";
-export const REIMBURSEMENTS_NAME = "Staff (Internal) Reimbursements";
+export const REIMBURSEMENT_NAME = "Staff Reimbursement";
+export const REIMBURSEMENTS_NAME = "Staff Reimbursements";
