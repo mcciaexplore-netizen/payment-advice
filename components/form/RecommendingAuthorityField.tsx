@@ -105,7 +105,13 @@ export function RecommendingAuthorityField({
   const hasMatch = matchedStaff !== null && (options.length > 0 || !!matchedStaff.previousRecommendingAuthorityId);
 
   const [mode, setMode] = useState<"option1" | "option2" | "other">("other");
-  const [otherText, setOtherText] = useState("");
+  // Start from an authority that is already chosen (a resubmission, or the
+  // signed-in person's earlier choice). Otherwise the free-text box mounts
+  // empty and its own resolve effect would clear that choice before a staff
+  // match arrives to re-derive it.
+  const [otherText, setOtherText] = useState(
+    () => allAuthorities.find((a) => a.id === value)?.authorityName ?? "",
+  );
   const lastStaffId = useRef<string | null>(null);
   // Read via ref (not a reactive dependency) so the effect below only fires
   // on staff-identity changes, not on every value change this component's

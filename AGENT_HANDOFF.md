@@ -49,7 +49,15 @@ Design system: Navy `#0B1F3A`, Forest green `#2E8B57`, Amber `#E8A33D`. Headings
 
 ## 3. Current State (update this every session)
 
-**Last updated:** 30 November 2026, by Codex (Payment Advice submitter and vendor bank autofill, branch `feature/payment-advice-history-autofill`, pushed for owner review; not merged; see entry below)
+**Last updated:** 30 November 2026, by Claude Sonnet 5.5 (Submitter details filled in for the signed-in person, branch `feature/prefill-submitter-details`, not merged; see entry below)
+
+### In review: Submitter details filled in automatically for returning people (Claude Sonnet 5.5, 2026-11-30, branch `feature/prefill-submitter-details`, cut from `origin/main` `1d507d1`, not merged). No migration, no access change, read only.
+- Payment Advice, Cash Payment Voucher and Advance now open with "1. Submitter details" already filled for the signed-in person: name, email, department, branch and recommending authority, taken from their latest earlier submission. New `lib/advice/submitter-prefill.ts` (`loadSubmitterPrefill`), called by `PublicSubmissionPage` and `app/advance/page.tsx` and passed to `PaymentAdviceForm` through its existing `prefill` prop.
+- Earlier submissions are found by the login email only (case and spaces ignored), the same rule My Submissions uses, never by name. Email is always the login email. Branch must still be in the branch list and the authority must still be active, otherwise that field is left empty. With no earlier submission the person gets just their account name and login email, and the existing exact-name autofill (above) still adds department, branch and authority when the name matches the staff list.
+- Every field stays editable. A short note in Section 1 tells the person it was filled in. Payee, vendor and bank details are unchanged (vendor and bank autofill already exist). Refund history is not used (refunds keep the authority as text).
+- `RecommendingAuthorityField` now starts its text box from an authority that is already chosen. Before, an already-chosen authority was cleared on first render if the name had not matched the staff list yet; this also fixes that for `/edit/[token]`.
+- Falls back to the old empty form when nobody is signed in or the lookup fails. `/edit/[token]` and emailed links are untouched.
+- Tests: `lib/advice/submitter-prefill.test.ts`, `lib/advice/submitter-prefill-pages.test.tsx`.
 
 ### In review: Payment Advice repeat-submitter autofill (Codex, 2026-11-30, branch `feature/payment-advice-history-autofill`, pushed for owner review)
 - When a submitter name exactly matches a staff record, the form applies email, the latest valid department and branch from existing Payment Advice / refund history, and the last active recommending authority from Payment Advice history.
