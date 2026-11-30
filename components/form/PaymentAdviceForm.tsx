@@ -60,7 +60,9 @@ export function PaymentAdviceForm({
    * sections render, and whether isAdvance itself is true, differ. */
   mode: "payment-advice" | "cash-voucher" | "advance";
   recommendingAuthorities: RecommendingAuthority[];
-  /** When set, this is a resubmission via /edit/[token] — pre-fill everything. */
+  /** With editToken, this is a resubmission via /edit/[token]: pre-fill
+   * everything. Without it, this is only the signed-in person's own
+   * Submitter details from their earlier submissions (lib/advice/submitter-prefill). */
   prefill?: Partial<PaymentAdviceFormInput> & { formDate?: string };
   editToken?: string;
   /** Attachments already on file from before send-back, keyed by doc type —
@@ -794,6 +796,12 @@ export function PaymentAdviceForm({
       ) : null}
 
       <Section title="1. Submitter details">
+        {!editToken && prefill?.submittedByEmail ? (
+          <p className="rounded-md bg-[#2e8b57]/10 px-3 py-2 text-sm text-[#0b1f3a]">
+            Filled in for you from your sign-in and your earlier submissions. Please check it and change
+            anything that is different this time.
+          </p>
+        ) : null}
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <Field
             label="Your Name"

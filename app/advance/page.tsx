@@ -5,10 +5,13 @@ import { db } from "@/lib/db";
 import { recommendingAuthorities } from "@/lib/db/schema";
 import { PaymentAdviceForm } from "@/components/form/PaymentAdviceForm";
 import { PublicLoginMenu } from "@/components/public/PublicLoginMenu";
+import { loadSubmitterPrefill } from "@/lib/advice/submitter-prefill";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdvancePage() {
+  // The signed-in person's earlier details, so they do not retype them.
+  const prefill = await loadSubmitterPrefill();
   const authorities = await db
     .select({
       id: recommendingAuthorities.id,
@@ -56,7 +59,7 @@ export default async function AdvancePage() {
         </Link>
       </p>
 
-      <PaymentAdviceForm mode="advance" recommendingAuthorities={authorities} />
+      <PaymentAdviceForm mode="advance" recommendingAuthorities={authorities} prefill={prefill} />
     </main>
   );
 }
