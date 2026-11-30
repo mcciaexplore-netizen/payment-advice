@@ -49,7 +49,12 @@ Design system: Navy `#0B1F3A`, Forest green `#2E8B57`, Amber `#E8A33D`. Headings
 
 ## 3. Current State (update this every session)
 
-**Last updated:** 25 November 2026, by Claude Opus 5.5 (third party refunds: migrations 0032 and 0033 applied and verified, local live test done; branch `feature/refund-authority-sendback-reject`, PR #34 open, NOT merged; Production flag not set; see entry below)
+**Last updated:** 30 November 2026, by Codex (Payment Advice submitter and vendor bank autofill, branch `feature/payment-advice-history-autofill`, pushed for owner review; not merged; see entry below)
+
+### In review: Payment Advice repeat-submitter autofill (Codex, 2026-11-30, branch `feature/payment-advice-history-autofill`, pushed for owner review)
+- Staff matches reuse the submitter's email from the staff directory and the latest valid department and branch from existing Payment Advice / refund history; the last active recommending authority from Payment Advice history is also selected.
+- When a vendor with a known bank account is selected, the existing account number, IFSC and beneficiary autofill now also restores Bank Name from the matching historical Payment Advice. Existing multiple-account selection remains in effect.
+- No schema or migration changes. Validation checks were not run in this session. Awaiting owner review and merge; no production deployment performed by Codex.
 
 ### In review: third party refunds, authority Send Back and Reject (Claude Opus 5.5, 2026-11-25, branch `feature/refund-authority-sendback-reject`, not merged). Migrations 0032 and 0033 APPLIED and verified on the shared DB (owner-approved, 2026-11-25 11:29 and 11:33 UTC); `REFUND_RECOMMENDATION_ENABLED` still not set anywhere on Vercel.
 - Applied 2026-11-25: 0032 from `main` (`031b510`) with `npm run db:migrate`, then `scripts/verify-migration-0032.ts` all PASS (after fixing the script: PostgreSQL cuts constraint names to 63 characters, so the authority foreign key is stored as `refund_request_reviews_decided_by_authority_id_recommending_aut`; the script now checks foreign keys by column and referenced table). Then 0033 from this branch, `scripts/verify-migration-0033.ts` all PASS. Production health after each step: home, Authority dashboard, Refund Requests, My Third Party Refunds and Finance Admin refunds 200; 0 runtime errors.
@@ -1554,6 +1559,7 @@ Requested because every `admin_users` password (Sunil's, Abha's, the ALL account
 
 ## 4. Open Items (verify before building on top of these)
 
+- **Payment Advice repeat-submitter autofill awaits owner review and merge (2026-11-30).** Branch `feature/payment-advice-history-autofill`, pushed from the latest `origin/main`; no schema change or migration. Checks were not run in this session.
 - **Sent-back dashboard edit PR #16 awaits review and merge (2026-10-16).** Branch `feature/sent-back-dashboard-edit`. No migration required; the action uses existing edit-token fields and appears only in My Submissions.
 
 - **Refund request migration pending (2026-10-15, PR #6).** `feature/refund-request-form` defines `refund_submissions` in Drizzle schema but intentionally includes no migration because `drizzle-kit generate` failed with `uv_os_get_passwd returned ENOMEM`; migration files, snapshots, and journal were not hand-edited. Owner must generate/review/apply the additive migration before setting `REFUND_REQUESTS_ENABLED=true`. Production UI and route remain hidden/inert while the flag is unset. No production DB access or writes were made.
@@ -1718,6 +1724,8 @@ Status legend: 🔴 unverified / high risk · 🟡 unverified / lower risk · �
 - **`lib/email/templates.ts`'s `shell()` loads the MCCIA logo from `https://payment-advice.vercel.app/mccia-logo.png` (this app's own domain), not from `mcciapune.com` directly (2026-10-01, fixed a real broken-image bug affecting every email this app sends).** Don't revert to hotlinking the logo from `mcciapune.com` or any other third-party host — email clients need a stable, reliably-reachable image URL, and this app doesn't control that site's hotlinking/availability. The underlying asset is `public/mccia-logo.png`, the same file the Payment Advice/Cash Voucher/Forwarding Memo PDFs already embed — if that file is ever replaced with a different logo, no code change is needed here, but re-check the hardcoded `width="160" height="38"` in `shell()` still matches its aspect ratio (currently ~4.2:1, matching the real 1085x258 asset).
 
 ## 6. Session Log
+
+2026-11-30 - Codex - Created `feature/payment-advice-history-autofill` from the latest `origin/main`. Added submitter department, branch and previous active recommending authority autofill from history, plus Bank Name autofill alongside existing vendor bank-account fields. No schema change. Pushed branch for owner review; no tests or production deployment performed.
 
 2026-11-25 - Claude Opus 5.5 - Owner-approved: applied migrations 0032 and 0033 to the shared DB, both verified, production healthy after each. Local live test of refund Send back / Reject with email made impossible (preview mode, credentials empty, network guard); test refunds REF/MCCIA/2026-27/0009 to 0012 left in place, closed and marked TEST DO NOT PAY. PR #34 not merged, no Vercel env change.
 

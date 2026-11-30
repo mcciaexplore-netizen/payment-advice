@@ -7,10 +7,11 @@ export type VendorBankAccount = {
   bankAccountNo: string;
   bankIfsc: string;
   beneficiaryName: string;
+  bankName: string | null;
   lastUsedAt: string | null;
 };
 
-type AppliedAccount = { bankAccountNo: string; bankIfsc: string; beneficiaryName: string };
+type AppliedAccount = { bankAccountNo: string; bankIfsc: string; beneficiaryName: string; bankName: string | null };
 
 /** Sits above the Bank Details fields on the regular Payment Advice (NEFT)
  * form. Fetches the selected vendor's known bank accounts and decides what
@@ -60,6 +61,7 @@ function VendorBankAccountFieldsForVendor({
             bankAccountNo: only.bankAccountNo,
             bankIfsc: only.bankIfsc,
             beneficiaryName: only.beneficiaryName,
+            bankName: only.bankName,
           });
           setChoice(only.id);
         }
@@ -101,6 +103,7 @@ function VendorBankAccountFieldsForVendor({
                   bankAccountNo: account.bankAccountNo,
                   bankIfsc: account.bankIfsc,
                   beneficiaryName: account.beneficiaryName,
+                  bankName: account.bankName,
                 });
               }}
               className="mt-0.5 accent-[#0b1f3a]"

@@ -8,6 +8,9 @@ export type StaffSearchResult = {
   id: string;
   fullName: string;
   email: string | null;
+  department: string | null;
+  branch: string | null;
+  previousRecommendingAuthorityId: string | null;
   authorityOptions: StaffAuthorityOption[];
 };
 
