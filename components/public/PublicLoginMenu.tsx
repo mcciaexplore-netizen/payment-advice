@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { LogoutButton } from "@/components/admin/LogoutButton";
 import type { DeskDashboardLink } from "@/lib/desk-dashboards";
 
-type SessionInfo = { signedIn: false } | { signedIn: true; fullName: string; dashboards: DeskDashboardLink[] };
+type SessionInfo = { signedIn: false } | { signedIn: true; fullName: string; dashboards: DeskDashboardLink[]; settings?: DeskDashboardLink | null };
 
 export function PublicLoginMenu() {
   const [open, setOpen] = useState(false);
@@ -63,6 +63,10 @@ export function PublicLoginMenu() {
               <div className="border-t border-gray-100" />
               <LoginOption href={dashboard.href} title={dashboard.title} description={dashboard.description} onSelect={() => setOpen(false)} />
             </div>)}
+            {signedIn.settings ? <div>
+              <div className="border-t border-gray-100" />
+              <LoginOption href={signedIn.settings.href} title={signedIn.settings.title} description={signedIn.settings.description} onSelect={() => setOpen(false)} />
+            </div> : null}
             <div className="border-t border-gray-100" />
             <LogoutButton endpoint="/api/logout" loginPath="/login" className="block w-full px-4 py-3 text-left text-sm font-medium text-[#b3261e] hover:bg-gray-50" />
           </> : <>
