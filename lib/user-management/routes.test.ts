@@ -8,11 +8,16 @@ const state = vi.hoisted(() => ({
   session: null as null | { adminUserId: string; fullName: string; roles: string[] },
   audit: [] as Array<Record<string, unknown>>,
   dbCalls: 0,
+  /** What the database holds for the signed-in account (the developer check reads it). */
+  account: null as null | { email: string; isActive: boolean },
 }));
 
 vi.mock("@/lib/admin-session", () => ({ getAdminSession: async () => state.session }));
 vi.mock("@/lib/db", () => ({
-  db: { insert: () => ({ values: async (row: Record<string, unknown>) => { state.dbCalls += 1; state.audit.push(row); } }) },
+  db: {
+    insert: () => ({ values: async (row: Record<string, unknown>) => { state.dbCalls += 1; state.audit.push(row); } }),
+    select: () => ({ from: () => ({ where: () => ({ limit: async () => (state.account ? [state.account] : []) }) }) }),
+  },
 }));
 // The "live" store is stood in for by a marked in-memory one: this test is about routing, access and logging.
 vi.mock("./db-store", async () => {
@@ -27,6 +32,7 @@ import { PATCH as patchUser, DELETE as deleteUser } from "../../app/api/admin/us
 import { POST as resetPassword } from "../../app/api/admin/users/[id]/password/route";
 
 const ADMIN_SESSION = { adminUserId: "b0000000-0000-4000-8000-000000000777", fullName: "AI Studio", roles: ["ALL", "SELF"] };
+const DEVELOPER = "dev.person@example.com";
 const PRIYA = "b0000000-0000-4000-8000-000000000002";
 const SANA = "b0000000-0000-4000-8000-000000000004";
 const request = (method: string, body?: unknown) => new NextRequest("http://localhost/api/admin/users", { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) });
@@ -36,7 +42,9 @@ describe("Users routes", () => {
   beforeEach(() => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("USER_MANAGEMENT_ENABLED", "true");
+    vi.stubEnv("USER_MANAGEMENT_DEVELOPER_EMAILS", DEVELOPER);
     state.session = ADMIN_SESSION;
+    state.account = { email: DEVELOPER, isActive: true };
     state.audit = [];
     state.dbCalls = 0;
   });
@@ -50,16 +58,38 @@ describe("Users routes", () => {
       expect((await deleteUser(request("DELETE"), ctx(PRIYA))).status).toBe(401);
     });
 
-    it("any account without all access (staff, authority, a narrow Finance role): 403", async () => {
+    it("anyone who is not a developer account (staff, authority, a narrow Finance role): 404, the screen does not exist for them", async () => {
       for (const roles of [["SELF"], ["AUTHORITY"], ["PAYMENT_ADVICE"], ["CASH_VOUCHER"], ["BRANCH"], ["DEPARTMENT"], ["CASH_RECEIPT"]]) {
         state.session = { ...ADMIN_SESSION, roles };
-        expect((await listUsers()).status, roles.join()).toBe(403);
-        expect((await patchUser(request("PATCH", { isActive: false }), ctx(PRIYA))).status, roles.join()).toBe(403);
-        expect((await resetPassword(request("POST", { password: "abcdefgh1" }), ctx(PRIYA))).status, roles.join()).toBe(403);
+        expect((await listUsers()).status, roles.join()).toBe(404);
+        expect((await patchUser(request("PATCH", { isActive: false }), ctx(PRIYA))).status, roles.join()).toBe(404);
+        expect((await resetPassword(request("POST", { password: "abcdefgh1" }), ctx(PRIYA))).status, roles.join()).toBe(404);
       }
     });
 
-    it("production with the switch off: the screen does not exist (404), even for an all-access administrator", async () => {
+    it("another all-access administrator who is not on the developer list: 404 for every action", async () => {
+      state.account = { email: "owner@example.com", isActive: true };
+      expect((await listUsers()).status).toBe(404);
+      expect((await createUser(request("POST", { fullName: "X Y", email: "xy@example.com", password: "abcdefgh1", grants: [{ role: "SELF" }] }))).status).toBe(404);
+      expect((await patchUser(request("PATCH", { isActive: false }), ctx(PRIYA))).status).toBe(404);
+      expect((await resetPassword(request("POST", { password: "abcdefgh1" }), ctx(PRIYA))).status).toBe(404);
+      expect((await deleteUser(request("DELETE"), ctx(PRIYA))).status).toBe(404);
+      expect(state.audit).toHaveLength(0);
+    });
+
+    it("nobody is let in when the developer list is empty", async () => {
+      vi.stubEnv("USER_MANAGEMENT_DEVELOPER_EMAILS", "");
+      expect((await listUsers()).status).toBe(404);
+    });
+
+    it("the developer's login switched off or deleted: 404 at once, even with a valid cookie", async () => {
+      state.account = { email: DEVELOPER, isActive: false };
+      expect((await listUsers()).status).toBe(404);
+      state.account = null;
+      expect((await listUsers()).status).toBe(404);
+    });
+
+    it("production with the switch off: the screen does not exist (404), even for the developer", async () => {
       vi.stubEnv("USER_MANAGEMENT_ENABLED", "");
       expect((await listUsers()).status).toBe(404);
       expect((await createUser(request("POST", {}))).status).toBe(404);
@@ -163,9 +193,12 @@ describe("Users routes", () => {
       expect(state.audit).toHaveLength(0);
     });
 
-    it("still needs an all-access administrator", async () => {
+    it("still needs a developer account", async () => {
       state.session = { ...ADMIN_SESSION, roles: ["SELF"] };
-      expect((await listUsers()).status).toBe(403);
+      expect((await listUsers()).status).toBe(404);
+      state.session = ADMIN_SESSION;
+      state.account = { email: "owner@example.com", isActive: true };
+      expect((await listUsers()).status).toBe(404);
     });
   });
 });

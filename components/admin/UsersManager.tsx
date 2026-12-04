@@ -101,7 +101,11 @@ export function UsersManager() {
         <p className="rounded-md border-2 border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
           PREVIEW with made-up sample people. Add, edit, reset and delete all work, but nothing is saved to the real accounts, and the list resets when the server restarts.
         </p>
-      ) : null}
+      ) : (
+        <p className="rounded-md border border-[#0b1f3a]/20 bg-[#0b1f3a]/5 px-4 py-3 text-sm font-medium text-[#0b1f3a]">
+          LIVE logins. Only developer accounts can see this screen. Every change is saved straight away and recorded in the audit log.
+        </p>
+      )}
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>

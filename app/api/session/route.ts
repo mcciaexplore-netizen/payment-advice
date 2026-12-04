@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-session";
 import { dashboardLinksFor } from "@/lib/desk-dashboards";
-import { canManageUsers } from "@/lib/user-management/config";
+import { canManageUsers } from "@/lib/user-management/access";
 
 export const runtime = "nodejs";
 
@@ -16,10 +16,10 @@ export async function GET() {
       signedIn: true,
       fullName: session.fullName,
       dashboards: dashboardLinksFor(session.roles),
-      // Settings (add, edit and delete logins): only for an all-access
-      // administrator, and only while the screen is switched on or previewed.
-      // Left out entirely otherwise, so everyone else's answer is unchanged.
-      ...(canManageUsers(session) ? { settings: { href: "/admin/settings/users", title: "Settings", description: "Add, edit and delete user logins" } } : {}),
+      // Settings (add, edit and delete logins): only for a developer account,
+      // and only while the screen is switched on or previewed. Left out
+      // entirely otherwise, so everyone else's answer is unchanged.
+      ...((await canManageUsers(session)) ? { settings: { href: "/admin/settings/users", title: "Settings", description: "Add, edit and delete user logins" } } : {}),
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );
