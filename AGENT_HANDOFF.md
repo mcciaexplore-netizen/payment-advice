@@ -49,7 +49,14 @@ Design system: Navy `#0B1F3A`, Forest green `#2E8B57`, Amber `#E8A33D`. Headings
 
 ## 3. Current State (update this every session)
 
-**Last updated:** 4 December 2026, by Claude Sonnet 5.5 (Settings > Users: add, edit, reset password and delete logins, branch `feature/settings-user-management`, local only, not pushed; see entry below)
+**Last updated:** 7 December 2026, by Claude Opus 5.5 (Safari sign-in loop inside the App Hub; branch `fix/app-hub-safari-signin`, PR open, not merged; see entry below)
+
+### In review: Safari sign-in loop inside the MCCIA App Hub (Claude Opus 5.5, 2026-12-07, branch `fix/app-hub-safari-signin`, not merged). No migration, no access change.
+- Reported: Akhilesh Dalvi (SELF, active, correct password) could not get past the Payment Desk sign-in. Production logs for 2026-12-07: one Safari 17.6 (Mac) browser made 9 successful `POST /api/login` calls (his `last_login_at` matches one to the second), and every next `GET /` got 302 back to `/login`. All other sign-ins that day (Chrome, Windows) went through.
+- Cause: inside the App Hub (`/login?embed=1`) the session cookie is `SameSite=None; Secure; Partitioned` (`setSessionCookie` in `lib/app-hub.ts`). Safari blocks cross-site cookies in embedded pages by default ("Prevent cross-site tracking"), so the sign-in succeeded on the server and was then lost. Opening the site directly (first-party, `SameSite=Lax`) works in Safari.
+- Fix (`lib/app-hub-signin.ts`, `components/account/DashboardLoginForm.tsx`, App Hub sign-in only): from the Sign in click, ask for the cookie with the Storage Access API (`hasStorageAccess` first, so Chrome is never prompted); after a successful sign-in, check `/api/session`; if the session was not kept, show "Your password is correct, but this browser did not keep the sign-in inside the App Hub" with an "Open Payment Desk in a new tab" button (normal sign-in page, first-party cookie) instead of looping. Outside the App Hub nothing changes. Safari only grants storage access to a site the person has used directly within about 30 days, which is why signing in once in a new tab usually makes the App Hub work afterwards.
+- Workaround until merged: open https://payment-advice.vercel.app directly in Safari, or use Chrome.
+
 
 ### In preview: Settings > Users, add / edit / reset password / delete logins (Claude Sonnet 5.5, 2026-12-04, branch `feature/settings-user-management`, cut from `origin/main` `1657e8f`, local only, NOT pushed, NOT merged). No migration. ACCESS CHANGE: needs owner approval before merge. Inert until `USER_MANAGEMENT_ENABLED=true`. DEVELOPER ONLY: nobody can open it until `USER_MANAGEMENT_DEVELOPER_EMAILS` lists them.
 - **What**: a "Settings" item in the Payment Desk's Dashboards menu (only for a developer account, see "Who can use it") opens `/admin/settings/users`, a screen modelled on the App Hub Administrator > Users page: search, filter by access type and status, people with their access chips, status and last sign-in, and per person Edit (name, email, can sign in, access), Reset password, Delete. "Add user" creates a login with a temporary password the administrator types or generates; the password is shown once.
@@ -1760,6 +1767,8 @@ Status legend: 🔴 unverified / high risk · 🟡 unverified / lower risk · �
 - **`lib/email/templates.ts`'s `shell()` loads the MCCIA logo from `https://payment-advice.vercel.app/mccia-logo.png` (this app's own domain), not from `mcciapune.com` directly (2026-10-01, fixed a real broken-image bug affecting every email this app sends).** Don't revert to hotlinking the logo from `mcciapune.com` or any other third-party host — email clients need a stable, reliably-reachable image URL, and this app doesn't control that site's hotlinking/availability. The underlying asset is `public/mccia-logo.png`, the same file the Payment Advice/Cash Voucher/Forwarding Memo PDFs already embed — if that file is ever replaced with a different logo, no code change is needed here, but re-check the hardcoded `width="160" height="38"` in `shell()` still matches its aspect ratio (currently ~4.2:1, matching the real 1085x258 asset).
 
 ## 6. Session Log
+
+2026-12-07 - Claude Opus 5.5 - Investigated a Safari sign-in loop (Akhilesh Dalvi) inside the App Hub: cross-site cookie blocked by Safari. `fix/app-hub-safari-signin`: Storage Access request from the Sign in click plus a new-tab fallback when the session is not kept. PR open, not merged. No migration, no data change.
 
 2026-11-30 - Codex - Created `feature/payment-advice-history-autofill` from the latest `origin/main`. Added exact-name submitter autofill for department, branch and previous active recommending authority from history, plus Bank Name autofill alongside existing vendor bank-account fields. A follow-up completed the department/branch form wiring after the initial push. No schema change. Pushed branch for owner review; no tests or production deployment performed.
 
