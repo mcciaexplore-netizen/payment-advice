@@ -67,8 +67,8 @@ export default async function EditPage({
       .orderBy(asc(advanceParticulars.sortOrder)),
   ]);
 
-  // A Reimbursement keeps its own form (Cash or Online, line items, no
-  // Documents section) when it is sent back and corrected.
+  // A Reimbursement keeps its own form (Cash or Online, line items, optional
+  // Other Documents) when it is sent back and corrected.
   const isReimbursement = (await reimbursementIdsAmong([advice.id])).has(advice.id);
 
   const existingAttachments: Partial<Record<DocType, string[]>> = {};

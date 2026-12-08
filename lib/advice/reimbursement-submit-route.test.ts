@@ -170,6 +170,48 @@ describe("POST /api/submit for a Reimbursement", () => {
     expect(state.inserts).toHaveLength(0);
   });
 
+  describe("Other Documents", () => {
+    const other = (index: number, docType = "OTHER") => ({
+      docType, fileName: `supporting-${index}.pdf`, blobPathname: `pending-uploads/batch/supporting-${index}.pdf`,
+      blobUrl: `https://blob.example.test/supporting-${index}.pdf`, sizeBytes: 2000,
+    });
+    const withOthers = (count: number, docType = "OTHER") => ({ uploadedAttachments: JSON.stringify([...bills, ...Array.from({ length: count }, (_, index) => other(index + 1, docType))]) });
+
+    it("saves up to 3 Other Documents next to the per-expense bills, for both Cash and Online", async () => {
+      vi.stubEnv("REIMBURSEMENT_ENABLED", "true");
+      for (const paymentMode of ["CASH", "NEFT"]) {
+        state.inserts = [];
+        expect((await POST(request({ isReimbursement: "true", paymentMode, ...withOthers(3) }))).status, paymentMode).toBe(200);
+        const saved = insertedInto(attachments)[0].values as Array<{ docType: string; fileName: string }>;
+        expect(saved).toHaveLength(5);
+        expect(saved.filter((row) => row.docType === "OTHER").map((row) => row.fileName)).toEqual(["supporting-1.pdf", "supporting-2.pdf", "supporting-3.pdf"]);
+        expect(saved.filter((row) => row.docType === "CASH_VOUCHER_BILL")).toHaveLength(2);
+      }
+    });
+
+    it("is optional: a reimbursement with only its bills still saves", async () => {
+      vi.stubEnv("REIMBURSEMENT_ENABLED", "true");
+      expect((await POST(request({ isReimbursement: "true", paymentMode: "CASH", ...withOthers(0) }))).status).toBe(200);
+      expect(insertedInto(attachments)[0].values).toHaveLength(2);
+    });
+
+    it("refuses a fourth Other Document, and saves nothing", async () => {
+      vi.stubEnv("REIMBURSEMENT_ENABLED", "true");
+      const response = await POST(request({ isReimbursement: "true", paymentMode: "CASH", ...withOthers(4) }));
+      expect(response.status).toBe(400);
+      expect((await response.json()).error).toContain("At most 3");
+      expect(state.inserts).toHaveLength(0);
+    });
+
+    it("still takes no Purchase Order or Delivery Challan", async () => {
+      vi.stubEnv("REIMBURSEMENT_ENABLED", "true");
+      for (const docType of ["PURCHASE_ORDER", "DELIVERY_CHALLAN"]) {
+        expect((await POST(request({ isReimbursement: "true", paymentMode: "NEFT", ...withOthers(1, docType) }))).status, docType).toBe(400);
+      }
+      expect(state.inserts).toHaveLength(0);
+    });
+  });
+
   it("an ordinary Cash Payment Voucher is unchanged: lines saved, and no marker even with the switch on", async () => {
     vi.stubEnv("REIMBURSEMENT_ENABLED", "true");
     const response = await POST(request({ paymentMode: "CASH" }));

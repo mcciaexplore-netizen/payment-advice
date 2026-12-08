@@ -81,7 +81,8 @@ export function PaymentAdviceForm({
 }) {
   const isAdvance = mode === "advance";
   // Reimbursement shares the Cash Voucher layout (line items, submitter as
-  // payee), plus a Cash/Online choice and no Documents section.
+  // payee), plus a Cash/Online choice, and a Documents section with optional
+  // Other Documents only (no Tax Invoice or Approval / Budget Letter).
   const isReimbursement = mode === "reimbursement";
   const isCashVoucher = mode === "cash-voucher" || isReimbursement;
   const router = useRouter();
@@ -1296,7 +1297,7 @@ export function PaymentAdviceForm({
         </div>
       </Section>
 
-      {!isReimbursement ? <Section title={isCashVoucher ? "4. Documents" : "6. Documents"}>
+      <Section title={isReimbursement ? (paymentMode === "NEFT" ? "5. Documents" : "4. Documents") : isCashVoucher ? "4. Documents" : "6. Documents"}>
         {attachmentError ? (
           <div className="mb-4 rounded-md border border-[#b3261e]/30 bg-[#b3261e]/5 px-4 py-3 text-sm font-medium text-[#b3261e]">
             {attachmentError}
@@ -1324,7 +1325,7 @@ export function PaymentAdviceForm({
               existingFileNames={existingAttachments?.TAX_INVOICE}
             />
           ) : null}
-          <FileUploadSlot
+          {!isReimbursement ? <FileUploadSlot
             label="Approval / Budget Letter"
             required={isAdvance}
             allowImages={!isAdvance}
@@ -1332,7 +1333,7 @@ export function PaymentAdviceForm({
             files={approvalBudget}
             onChange={setApprovalBudget}
             existingFileNames={existingAttachments?.APPROVAL_BUDGET}
-          />
+          /> : null}
           {isAdvance ? <FileUploadSlot
             label="Purchase Order"
             maxFiles={1}
@@ -1377,7 +1378,7 @@ export function PaymentAdviceForm({
         <p className="text-sm font-medium text-[#0b1f3a]" aria-live="polite">
           {(attachmentTotalBytes / 1024 / 1024).toFixed(2)} MB of new attachments added
         </p>
-      </Section> : null}
+      </Section>
 
       <div className="flex justify-end border-t border-gray-200 pt-6">
         <button
