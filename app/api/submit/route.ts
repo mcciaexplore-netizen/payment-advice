@@ -26,6 +26,7 @@ import { parsePaymentAdviceFormData } from "@/lib/form-data";
 import {
   paymentAdviceFormSchema,
   maxExpensesFor,
+  maxOtherAttachmentsFor,
 } from "@/lib/validation/payment-advice";
 import {
   groupUploadedAttachments,
@@ -112,6 +113,7 @@ export async function POST(req: NextRequest) {
     undefined,
     values.isReimbursement ? "CASH" : values.paymentMode,
     maxExpensesFor(values.isReimbursement),
+    maxOtherAttachmentsFor(values.isReimbursement),
   );
   if (countError) return NextResponse.json({ error: countError }, { status: 400 });
   const cashBillError = usesLineItems
