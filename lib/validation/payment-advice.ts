@@ -584,6 +584,11 @@ export function maxExpensesFor(isReimbursement: boolean): number {
   return isReimbursement ? MAX_REIMBURSEMENT_EXPENSES : MAX_CASH_VOUCHER_EXPENSES;
 }
 export const MAX_OTHER_ATTACHMENTS = 3;
+/** "Other Documents" files: 3 everywhere, 5 for a Reimbursement. */
+export const MAX_REIMBURSEMENT_OTHER_ATTACHMENTS = 5;
+export function maxOtherAttachmentsFor(isReimbursement: boolean): number {
+  return isReimbursement ? MAX_REIMBURSEMENT_OTHER_ATTACHMENTS : MAX_OTHER_ATTACHMENTS;
+}
 
 export const billPassedForSchema = (amount: number) =>
   z

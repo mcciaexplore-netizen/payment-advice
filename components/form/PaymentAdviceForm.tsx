@@ -36,6 +36,7 @@ import {
   DocType,
   calculateCashVoucherTotal,
   maxExpensesFor,
+  maxOtherAttachmentsFor,
   BRANCH_OPTIONS,
   DEPARTMENT_OPTIONS,
 } from "@/lib/validation/payment-advice";
@@ -1368,7 +1369,7 @@ export function PaymentAdviceForm({
           {isCashVoucher ? <FileUploadSlot
             label="Other Documents"
             multiple
-            maxFiles={MAX_OTHER_ATTACHMENTS}
+            maxFiles={maxOtherAttachmentsFor(isReimbursement)}
             allowImages
             files={otherFiles}
             onChange={setOtherFiles}

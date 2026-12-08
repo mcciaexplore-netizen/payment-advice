@@ -59,6 +59,8 @@ export function validateAttachmentCounts(
   paymentMode?: PaymentMode,
   /** One bill per expense row: 10 for a Cash Voucher, 20 for a Reimbursement. */
   maxCashBills: number = MAX_CASH_VOUCHER_EXPENSES,
+  /** "Other Documents" files: 3 by default, 5 for a Reimbursement. */
+  maxOther: number = MAX_OTHER_ATTACHMENTS,
 ): string | null {
   if (byDocType.TAX_INVOICE.length > 1) return "Only one Tax Invoice file is allowed.";
   if (byDocType.APPROVAL_BUDGET.length > 1)
@@ -66,8 +68,8 @@ export function validateAttachmentCounts(
   if (byDocType.PURCHASE_ORDER.length > 1) return "Only one Purchase Order file is allowed.";
   if (byDocType.DELIVERY_CHALLAN.length > 1)
     return "Only one Delivery Challan file is allowed.";
-  if (byDocType.OTHER.length > MAX_OTHER_ATTACHMENTS)
-    return `At most ${MAX_OTHER_ATTACHMENTS} "Other" files are allowed.`;
+  if (byDocType.OTHER.length > maxOther)
+    return `At most ${maxOther} "Other" files are allowed.`;
   if (byDocType.CASH_VOUCHER_BILL.length > maxCashBills)
     return `At most ${maxCashBills} Cash Voucher bill files are allowed.`;
   // Purchase Order / Delivery Challan belong to the "Bill & Reference"

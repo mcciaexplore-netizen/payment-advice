@@ -7,7 +7,27 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined, replace: () => undefined, refresh: () => undefined }) }));
 
 import { PaymentAdviceForm } from "@/components/form/PaymentAdviceForm";
-import type { PaymentAdviceFormInput } from "@/lib/validation/payment-advice";
+import { groupUploadedAttachments, validateAttachmentCounts, type UploadedAttachment } from "@/lib/attachments/client-upload";
+import { MAX_OTHER_ATTACHMENTS, maxOtherAttachmentsFor, type PaymentAdviceFormInput } from "@/lib/validation/payment-advice";
+
+const others = (count: number) => groupUploadedAttachments(Array.from({ length: count }, (_, index) => ({
+  docType: "OTHER", fileName: `o${index}.pdf`, blobPathname: `pending-uploads/x/o${index}.pdf`, blobUrl: `https://blob.example.test/o${index}.pdf`, sizeBytes: 10,
+})) as UploadedAttachment[]);
+
+describe("Other Documents limit", () => {
+  it("is 5 for a Reimbursement and stays 3 for every other module", () => {
+    expect(maxOtherAttachmentsFor(true)).toBe(5);
+    expect(maxOtherAttachmentsFor(false)).toBe(3);
+    expect(MAX_OTHER_ATTACHMENTS).toBe(3);
+  });
+
+  it("validation takes 5 for a Reimbursement, refuses 6, and keeps 3 as the default", () => {
+    expect(validateAttachmentCounts(others(5), false, undefined, "CASH", 20, 5)).toBeNull();
+    expect(validateAttachmentCounts(others(6), false, undefined, "CASH", 20, 5)).toBe('At most 5 "Other" files are allowed.');
+    expect(validateAttachmentCounts(others(3), false, undefined, "CASH")).toBeNull();
+    expect(validateAttachmentCounts(others(4), false, undefined, "CASH")).toBe('At most 3 "Other" files are allowed.');
+  });
+});
 
 type Mode = "reimbursement" | "cash-voucher" | "payment-advice" | "advance";
 const render = (mode: Mode, prefill?: Partial<PaymentAdviceFormInput>, existingAttachments?: Record<string, string[]>) =>

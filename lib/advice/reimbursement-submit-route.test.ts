@@ -177,14 +177,14 @@ describe("POST /api/submit for a Reimbursement", () => {
     });
     const withOthers = (count: number, docType = "OTHER") => ({ uploadedAttachments: JSON.stringify([...bills, ...Array.from({ length: count }, (_, index) => other(index + 1, docType))]) });
 
-    it("saves up to 3 Other Documents next to the per-expense bills, for both Cash and Online", async () => {
+    it("saves up to 5 Other Documents next to the per-expense bills, for both Cash and Online", async () => {
       vi.stubEnv("REIMBURSEMENT_ENABLED", "true");
       for (const paymentMode of ["CASH", "NEFT"]) {
         state.inserts = [];
-        expect((await POST(request({ isReimbursement: "true", paymentMode, ...withOthers(3) }))).status, paymentMode).toBe(200);
+        expect((await POST(request({ isReimbursement: "true", paymentMode, ...withOthers(5) }))).status, paymentMode).toBe(200);
         const saved = insertedInto(attachments)[0].values as Array<{ docType: string; fileName: string }>;
-        expect(saved).toHaveLength(5);
-        expect(saved.filter((row) => row.docType === "OTHER").map((row) => row.fileName)).toEqual(["supporting-1.pdf", "supporting-2.pdf", "supporting-3.pdf"]);
+        expect(saved).toHaveLength(7);
+        expect(saved.filter((row) => row.docType === "OTHER").map((row) => row.fileName)).toEqual(["supporting-1.pdf", "supporting-2.pdf", "supporting-3.pdf", "supporting-4.pdf", "supporting-5.pdf"]);
         expect(saved.filter((row) => row.docType === "CASH_VOUCHER_BILL")).toHaveLength(2);
       }
     });
@@ -195,11 +195,23 @@ describe("POST /api/submit for a Reimbursement", () => {
       expect(insertedInto(attachments)[0].values).toHaveLength(2);
     });
 
-    it("refuses a fourth Other Document, and saves nothing", async () => {
+    it("refuses a sixth Other Document, and saves nothing", async () => {
       vi.stubEnv("REIMBURSEMENT_ENABLED", "true");
-      const response = await POST(request({ isReimbursement: "true", paymentMode: "CASH", ...withOthers(4) }));
+      for (const paymentMode of ["CASH", "NEFT"]) {
+        const response = await POST(request({ isReimbursement: "true", paymentMode, ...withOthers(6) }));
+        expect(response.status, paymentMode).toBe(400);
+        expect((await response.json()).error).toContain('At most 5 "Other" files');
+      }
+      expect(state.inserts).toHaveLength(0);
+    });
+
+    it("a Cash Payment Voucher keeps its limit of 3 Other Documents", async () => {
+      vi.stubEnv("REIMBURSEMENT_ENABLED", "true");
+      expect((await POST(request({ paymentMode: "CASH", ...withOthers(3) }))).status).toBe(200);
+      state.inserts = [];
+      const response = await POST(request({ paymentMode: "CASH", ...withOthers(4) }));
       expect(response.status).toBe(400);
-      expect((await response.json()).error).toContain("At most 3");
+      expect((await response.json()).error).toContain('At most 3 "Other" files');
       expect(state.inserts).toHaveLength(0);
     });
 
